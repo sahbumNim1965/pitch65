@@ -242,9 +242,13 @@ export function CardDetailModal({
                               </span>
                             </div>
                           </div>
+
+                          <p className="mt-2 text-[10.5px] leading-snug text-white/75">
+                            {stadium.fact}
+                          </p>
                         </div>
 
-                        <div className="my-2.5 flex-1 overflow-y-auto">
+                        <div className="my-2 flex-1 overflow-y-auto">
                           <p className="font-display mb-1.5 text-[10px] font-bold tracking-[0.16em] text-white/60 uppercase">
                             BESUCHE ({visits.length})
                           </p>
@@ -276,9 +280,7 @@ export function CardDetailModal({
                         </div>
 
                         <div className="flex items-center justify-between border-t border-white/20 pt-2 text-[9px] font-bold tracking-[0.12em] text-white/55 uppercase">
-                          <span className="truncate pr-2">
-                            {stadium.isFCM ? 'DIE GRÖẞTEN DER WELT' : stadium.fact}
-                          </span>
+                          <span>{stadium.isFCM ? 'DIE GRÖẞTEN DER WELT' : 'PITCH65'}</span>
                           <span className="font-display shrink-0">
                             P65-{stadium.league}{String(stadium.builtYear).slice(-2)}
                           </span>

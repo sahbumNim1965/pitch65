@@ -168,7 +168,7 @@ export function MatchSearchModal({
                   <input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="z. B. Magdeburg Bochum"
+                    placeholder=""
                     autoFocus
                     className="w-full bg-transparent text-[14px] text-white outline-none placeholder:text-[#555]"
                   />

@@ -23,7 +23,7 @@ export function QuickAddSheet({
   onPickWishlist,
 }: QuickAddSheetProps) {
   const rows = [
-    { label: 'Spiel suchen', sub: 'OpenLigaDB', action: onPickMatchSearch, highlight: true },
+    { label: 'Spiel suchen', sub: '', action: onPickMatchSearch, highlight: true },
     ...(hasFavoriteClub
       ? [{ label: `Mein Verein ${favoriteClubShort ? `(${favoriteClubShort})` : ''}`, sub: 'Heim / Auswärts', action: onPickMyClub, highlight: false }]
       : []),
@@ -77,9 +77,11 @@ export function QuickAddSheet({
                     <p className="font-display text-[19px] leading-none font-black tracking-wide uppercase">
                       {r.label}
                     </p>
-                    <p className={`mt-1 text-[11px] font-semibold uppercase ${r.highlight ? 'text-[#444]' : 'text-[#777]'}`}>
-                      {r.sub}
-                    </p>
+                    {r.sub && (
+                      <p className={`mt-1 text-[11px] font-semibold uppercase ${r.highlight ? 'text-[#444]' : 'text-[#777]'}`}>
+                        {r.sub}
+                      </p>
+                    )}
                   </div>
                   <ChevronRight className={`h-5 w-5 ${r.highlight ? 'text-black' : 'text-[#666]'}`} />
                 </button>

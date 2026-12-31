@@ -217,16 +217,20 @@ export function TradingCard({
           <div className="min-w-0 flex-1">
             {!isLocked && (
               <p
-                className={`font-display truncate leading-tight font-bold tracking-[0.04em] uppercase ${
-                  compact ? 'text-[5.8px]' : 'text-[11.5px]'
+                className={`font-display leading-tight font-bold tracking-[0.04em] uppercase ${
+                  compact ? 'truncate text-[5.8px]' : 'line-clamp-1 text-[11px]'
                 } ${isFCM ? 'text-sky-200' : 'text-white/85'}`}
               >
                 {stadium.club}
               </p>
             )}
             <p
-              className={`font-display truncate leading-none font-black tracking-tight uppercase ${
-                compact ? 'text-[8.8px]' : 'text-[22px]'
+              className={`font-display font-black tracking-tight uppercase ${
+                compact
+                  ? 'truncate text-[8.4px] leading-tight'
+                  : stadium.name.length > 22
+                  ? 'line-clamp-2 text-[16px] leading-[1.02]'
+                  : 'line-clamp-2 text-[20px] leading-[1.02]'
               } ${isLocked ? 'text-[#555]' : 'text-white'}`}
             >
               {isLocked ? stadium.city : stadium.name}
