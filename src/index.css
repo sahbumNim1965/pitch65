@@ -1,22 +1,20 @@
 @import "tailwindcss";
 
 @theme {
-  --color-pitch-bg: #0d110f;
-  --color-pitch-card: #151b18;
-  --color-pitch-card-2: #1c2420;
-  --color-pitch-line: rgba(242, 239, 233, 0.1);
-  --color-cream: #f2efe9;
-  --color-turf: #22a055;
-  --color-gold: #eab308;
-  --color-hero: #6d28d9;
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-  --font-display: "Barlow Condensed", "Arial Narrow", -apple-system-headline, sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
 }
 
 :root {
   color-scheme: dark;
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --bg: #000000;
+  --surface: #0b0b0b;
+  --surface-2: #141414;
+  --line: #232323;
+  --line-strong: #363636;
+  --ink: #ffffff;
+  --ink-dim: #9a9a9a;
+  --ink-mute: #616161;
 }
 
 html,
@@ -26,8 +24,8 @@ body,
   width: 100%;
   margin: 0;
   padding: 0;
-  background-color: #0d110f;
-  color: #f2efe9;
+  background-color: #000000;
+  color: #ffffff;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -35,91 +33,43 @@ body,
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Display font utility for authentic stadium / trading-card typography */
 .font-display {
   font-family: var(--font-display);
 }
 
-/* Noble floodlight-night background (zero AI cyan/neon slop!) */
+/* Flat pure black editorial background (zero AI gradients / glows / glass) */
 .app-bg {
-  background-color: #0d110f;
-  background-image:
-    radial-gradient(85% 42% at 50% -6%, rgba(242, 239, 233, 0.065), transparent 62%),
-    radial-gradient(60% 35% at 15% 22%, rgba(34, 160, 85, 0.07), transparent 60%),
-    linear-gradient(180deg, #0d110f 0%, #101512 52%, #0b0e0c 100%);
+  background-color: #000000;
 }
 
-/* Clubhouse timber/slate wall for the Wimpelraum */
-.clubhouse-wall {
-  background-color: #161310;
-  background-image:
-    radial-gradient(80% 34% at 50% 0%, rgba(255, 224, 165, 0.16), transparent 68%),
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.018) 0px,
-      rgba(255, 255, 255, 0.018) 2px,
-      transparent 2px,
-      transparent 44px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      rgba(0, 0, 0, 0.24) 0px,
-      rgba(0, 0, 0, 0.24) 1px,
-      transparent 1px,
-      transparent 44px
-    ),
-    linear-gradient(180deg, #1d1814 0%, #15120f 55%, #110e0c 100%);
-  border: 1px solid rgba(234, 179, 8, 0.16);
-  box-shadow:
-    inset 0 2px 18px rgba(0, 0, 0, 0.65),
-    0 18px 40px -22px rgba(0, 0, 0, 0.85);
+/* Sharp hairline editorial block */
+.rule-b {
+  border-bottom: 1px solid #222222;
+}
+.rule-t {
+  border-top: 1px solid #222222;
+}
+.rule-box {
+  border: 1px solid #262626;
+  background-color: #0b0b0b;
 }
 
-/* Crisp solid stadium card surfaces (replaces generic AI blur boxes) */
-.stadium-card {
-  background: linear-gradient(168deg, #19201c 0%, #141a16 100%);
-  border: 1px solid rgba(242, 239, 233, 0.09);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 10px 26px -14px rgba(0, 0, 0, 0.8);
+/* Safe area utility offsets */
+.pt-safe {
+  padding-top: calc(max(env(safe-area-inset-top, 0px), 14px) + 8px);
+}
+.pb-safe-nav {
+  padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 8px) + 74px);
+}
+.pb-safe-sheet {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 18px);
 }
 
-.stadium-bar {
-  background: rgba(18, 23, 20, 0.94);
-  border: 1px solid rgba(242, 239, 233, 0.12);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 16px 36px -12px rgba(0, 0, 0, 0.9);
+/* Guarantees every sheet's X close button sits cleanly below Dynamic Island / status bar */
+.sheet-max-h {
+  max-height: calc(100dvh - max(env(safe-area-inset-top, 0px), 24px) - 20px);
 }
 
-.stadium-subtle {
-  background: rgba(242, 239, 233, 0.05);
-  border: 1px solid rgba(242, 239, 233, 0.09);
-}
-
-/* Backwards-friendly aliases used across views */
-.glass-panel {
-  background: linear-gradient(168deg, #19201c 0%, #131815 100%);
-  border: 1px solid rgba(242, 239, 233, 0.095);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 12px 30px -16px rgba(0, 0, 0, 0.82);
-}
-
-.glass-pill {
-  background: rgba(20, 26, 22, 0.94);
-  border: 1px solid rgba(242, 239, 233, 0.13);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 12px 28px -12px rgba(0, 0, 0, 0.88);
-}
-
-.glass-subtle {
-  background: rgba(242, 239, 233, 0.055);
-  border: 1px solid rgba(242, 239, 233, 0.1);
-}
-
-/* Scrollbar hiding */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -128,30 +78,31 @@ body,
   scrollbar-width: none;
 }
 
-/* Generous safe-area offsets so nothing gets dimmed by iPhone Dynamic Island / status bar */
-.pt-safe {
-  padding-top: calc(max(env(safe-area-inset-top, 0px), 16px) + 10px);
-}
-.pb-safe-nav {
-  padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 10px) + 90px);
-}
-.pb-safe-sheet {
-  padding-bottom: max(env(safe-area-inset-bottom, 0px), 18px);
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
-/* Guaranteed safe modal max-height so the X close button is ALWAYS reachable below the status bar */
-.sheet-max-h {
-  max-height: calc(100dvh - max(env(safe-area-inset-top, 0px), 24px) - 24px);
+.scroll-touch {
+  -webkit-overflow-scrolling: touch;
 }
 
-/* Woven cloth texture overlay for Wimpel */
-.cloth-texture {
+/* Minimal monochrome cartographic map backdrop */
+.map-canvas-bg {
+  background-color: #050505;
   background-image:
-    repeating-linear-gradient(45deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 3px),
-    repeating-linear-gradient(-45deg, rgba(0,0,0,0.06) 0px, rgba(0,0,0,0.06) 1px, transparent 1px, transparent 3px);
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 40px 40px;
 }
 
-/* ─── Trading Card Foil & Glitter Animations ────────────────────────────── */
+/* Real printed cardstock grunge inner clip for Match-Attax look */
+.card-print-edge {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.25),
+    0 14px 34px -10px rgba(0, 0, 0, 0.92);
+}
+
+/* ─── Trading Card Foil & Pennant Motion ──────────────────────────────── */
 
 @keyframes shimmerSweep {
   0% {
@@ -164,84 +115,66 @@ body,
 
 @keyframes holoRotate {
   0%, 100% {
-    filter: brightness(1.02) saturate(1.05);
+    filter: brightness(1.02) contrast(1.04);
   }
   50% {
-    filter: hue-rotate(16deg) brightness(1.14) saturate(1.25);
+    filter: hue-rotate(18deg) brightness(1.14) contrast(1.08);
   }
 }
 
 @keyframes sparkleTwinkle {
   0%, 100% {
-    opacity: 0.22;
-    transform: scale(0.8);
+    opacity: 0.2;
+    transform: scale(0.78);
   }
   50% {
     opacity: 1;
-    transform: scale(1.22);
+    transform: scale(1.24);
   }
 }
 
 @keyframes floatSway {
   0%, 100% {
-    transform: rotate(-1.1deg);
+    transform: rotate(-0.9deg);
   }
   50% {
-    transform: rotate(1.1deg);
+    transform: rotate(0.9deg);
   }
 }
 
 @keyframes wishlistPulse {
   0% {
     transform: scale(0.85);
-    opacity: 0.8;
+    opacity: 0.85;
   }
-  70% {
-    transform: scale(1.85);
+  75% {
+    transform: scale(1.9);
     opacity: 0;
   }
   100% {
-    transform: scale(1.85);
+    transform: scale(1.9);
     opacity: 0;
   }
 }
 
 .card-foil-sweep {
   background-size: 260% 260%;
-  animation: shimmerSweep 4.4s ease-in-out infinite;
+  animation: shimmerSweep 4.2s ease-in-out infinite;
 }
 
 .card-prism-shift {
-  animation: holoRotate 5.6s ease-in-out infinite;
+  animation: holoRotate 5.4s ease-in-out infinite;
 }
 
 .fcm-sparkle {
-  animation: sparkleTwinkle 2.4s ease-in-out infinite;
+  animation: sparkleTwinkle 2.2s ease-in-out infinite;
 }
 
 .wimpel-sway {
-  transform-origin: 50% 6px;
-  animation: floatSway 5.2s ease-in-out infinite;
+  transform-origin: 50% 5px;
+  animation: floatSway 5.5s ease-in-out infinite;
 }
 
 .wishlist-ring {
-  animation: wishlistPulse 2.4s ease-out infinite;
-}
-
-.tabular {
-  font-variant-numeric: tabular-nums;
-}
-
-.scroll-touch {
-  -webkit-overflow-scrolling: touch;
-}
-
-/* Tactile dark topographic map background */
-.map-grid-bg {
-  background-color: #0b0f0d;
-  background-image:
-    linear-gradient(rgba(242, 239, 233, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(242, 239, 233, 0.03) 1px, transparent 1px),
-    radial-gradient(circle at 50% 42%, rgba(34, 160, 85, 0.07), transparent 58%);
-  background-size: 36px 36px, 36px 36px, 100% 100%;
+  animation: wishlistPulse 2.3s ease-out infinite;
 }

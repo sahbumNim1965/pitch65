@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Loader2, MapPin, Search, X } from 'lucide-react';
+import { Check, Loader2, Search, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { GERMAN_CITIES } from '../data/cities';
 import type { HomeCity } from '../types';
@@ -40,8 +40,7 @@ export function CityPickerModal({ open, selectedCity, onSelect, onClose }: CityP
     const timer = window.setTimeout(async () => {
       setSearchingOnline(true);
       try {
-        const res = await searchGermanCitiesOnline(query);
-        setOnlineResults(res);
+        setOnlineResults(await searchGermanCitiesOnline(query));
       } finally {
         setSearchingOnline(false);
       }
@@ -51,8 +50,7 @@ export function CityPickerModal({ open, selectedCity, onSelect, onClose }: CityP
 
   const combined = useMemo(() => {
     const seen = new Set(localMatches.map((c) => c.name.toLowerCase()));
-    const extra = onlineResults.filter((c) => !seen.has(c.name.toLowerCase()));
-    return [...localMatches, ...extra];
+    return [...localMatches, ...onlineResults.filter((c) => !seen.has(c.name.toLowerCase()))];
   }, [localMatches, onlineResults]);
 
   return (
@@ -63,7 +61,7 @@ export function CityPickerModal({ open, selectedCity, onSelect, onClose }: CityP
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 z-[58] flex items-end justify-center bg-black/78 backdrop-blur-xs"
+          className="fixed inset-0 z-[58] flex items-end justify-center bg-black/82"
         >
           <motion.div
             initial={{ y: '100%' }}
@@ -71,42 +69,36 @@ export function CityPickerModal({ open, selectedCity, onSelect, onClose }: CityP
             exit={{ y: '100%' }}
             transition={{ type: 'spring', stiffness: 320, damping: 32 }}
             onClick={(e) => e.stopPropagation()}
-            className="stadium-card sheet-max-h flex w-full max-w-[460px] flex-col rounded-t-[26px] pt-3"
+            className="sheet-max-h flex w-full max-w-[480px] flex-col border-t border-[#2c2c2c] bg-[#0a0a0a]"
           >
-            <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-white/20" />
-            <div className="flex shrink-0 items-center justify-between px-5 pb-3">
-              <div>
-                <h3 className="font-display text-[22px] leading-none font-black text-[#f2efe9] uppercase">
-                  Wohnort wählen
-                </h3>
-                <p className="mt-0.5 text-[11.5px] text-[#9aa39d]">
-                  Nur lokal gespeichert · für deine km-Berechnung
-                </p>
-              </div>
+            <div className="rule-b flex shrink-0 items-center justify-between px-4 py-3">
+              <h3 className="font-display text-[22px] font-black text-white uppercase">
+                Wohnort
+              </h3>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Schließen"
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#242c27] text-[#f2efe9] ring-1 ring-white/15 active:scale-90"
+                className="flex h-10 w-10 items-center justify-center border border-[#2c2c2c] text-white active:bg-white active:text-black"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="px-5 pb-3">
-              <div className="flex items-center gap-2 rounded-xl bg-[#f2efe9]/[0.06] px-3.5 py-2.5 ring-1 ring-white/10">
-                <Search className="h-4 w-4 text-[#8c968f]" />
+            <div className="rule-b shrink-0 px-4 py-2.5">
+              <div className="flex items-center gap-2 border border-[#333] bg-black px-3 py-2">
+                <Search className="h-4 w-4 text-[#777]" />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Stadt oder Ort eingeben…"
-                  className="w-full bg-transparent text-[14px] text-[#f2efe9] outline-none placeholder:text-[#6f7872]"
+                  placeholder="Stadt suchen"
+                  className="w-full bg-transparent text-[14px] text-white outline-none placeholder:text-[#555]"
                 />
-                {searchingOnline && <Loader2 className="h-4 w-4 animate-spin text-[#eab308]" />}
+                {searchingOnline && <Loader2 className="h-4 w-4 animate-spin text-white" />}
               </div>
             </div>
 
-            <div className="scroll-touch pb-safe-sheet flex-1 overflow-y-auto px-4">
+            <div className="scroll-touch pb-safe-sheet flex-1 divide-y divide-[#1a1a1a] overflow-y-auto">
               {selectedCity && !query.trim() && (
                 <button
                   type="button"
@@ -114,41 +106,34 @@ export function CityPickerModal({ open, selectedCity, onSelect, onClose }: CityP
                     onSelect(null);
                     onClose();
                   }}
-                  className="mb-2 w-full rounded-xl bg-rose-500/10 px-3.5 py-2.5 text-left text-[13px] font-semibold text-rose-300 ring-1 ring-rose-400/25"
+                  className="w-full px-4 py-3 text-left text-[13px] font-bold text-red-400"
                 >
                   Wohnort entfernen
                 </button>
               )}
 
-              <div className="flex flex-col gap-1.5 pb-4">
-                {combined.map((c, idx) => {
-                  const isSel = selectedCity?.name === c.name;
-                  return (
-                    <button
-                      key={`${c.name}-${idx}`}
-                      type="button"
-                      onClick={() => {
-                        onSelect(c);
-                        onClose();
-                      }}
-                      className={`flex w-full items-center justify-between rounded-xl p-3 text-left ring-1 transition ${
-                        isSel
-                          ? 'bg-[#22a055]/18 ring-[#22a055]/50'
-                          : 'bg-[#f2efe9]/[0.03] ring-white/[0.05]'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <MapPin className="h-4 w-4 shrink-0 text-[#eab308]" />
-                        <div>
-                          <p className="text-[14px] font-bold text-[#f2efe9]">{c.name}</p>
-                          {c.state && <p className="text-[11px] text-[#9aa39d]">{c.state}</p>}
-                        </div>
-                      </div>
-                      {isSel && <Check className="h-4.5 w-4.5 text-[#22a055]" />}
-                    </button>
-                  );
-                })}
-              </div>
+              {combined.map((c, idx) => {
+                const isSel = selectedCity?.name === c.name;
+                return (
+                  <button
+                    key={`${c.name}-${idx}`}
+                    type="button"
+                    onClick={() => {
+                      onSelect(c);
+                      onClose();
+                    }}
+                    className={`flex w-full items-center justify-between px-4 py-3 text-left active:bg-[#161616] ${
+                      isSel ? 'bg-[#161616]' : ''
+                    }`}
+                  >
+                    <div>
+                      <p className="text-[14px] font-bold text-white">{c.name}</p>
+                      {c.state && <p className="text-[11px] text-[#777]">{c.state}</p>}
+                    </div>
+                    {isSel && <Check className="h-4.5 w-4.5 text-white" />}
+                  </button>
+                );
+              })}
             </div>
           </motion.div>
         </motion.div>

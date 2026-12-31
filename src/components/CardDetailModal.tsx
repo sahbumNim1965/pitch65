@@ -3,7 +3,7 @@ import { Box, Share2, Smartphone, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { CardTier, Stadium } from '../types';
 import { TradingCard } from './TradingCard';
-import { FCMStadium3D } from './FCMStadium3D';
+import { Stadium3DModel } from './Stadium3DModel';
 import { shareElementAsPng } from '../services/shareService';
 import { getCardTierLabel } from '../utils/format';
 
@@ -35,7 +35,7 @@ export function CardDetailModal({
   const [gyroActive, setGyroActive] = useState(false);
 
   const isLocked = tier === 'locked';
-  const canShowFCM3D = Boolean(stadium?.isFCM && isFavoriteClub && !isLocked);
+  const canShow3D = Boolean(stadium && !isLocked && (!stadium.isFCM || isFavoriteClub));
 
   useEffect(() => {
     setShow3D(false);
@@ -61,9 +61,8 @@ export function CardDetailModal({
       try {
         const res = await dev.requestPermission();
         if (res === 'granted') setGyroActive((v) => !v);
-        else onToast('Bewegungssensor nicht freigegeben');
       } catch {
-        onToast('Bewegungssensor nicht verfügbar');
+        onToast('Sensor nicht verfügbar');
       }
     } else {
       setGyroActive((v) => !v);
@@ -87,18 +86,15 @@ export function CardDetailModal({
         cardRef.current,
         `pitch65-${stadium.clubShort.toLowerCase()}.png`,
         `${stadium.name} – Pitch65`,
-        `Meine Sammelkarte: ${stadium.name} (${stadium.club}) in Pitch65!`
+        `${stadium.name} (${stadium.club}) – Pitch65`
       );
-      if (res === 'downloaded') onToast('Karte als Bild gespeichert');
+      if (res === 'downloaded') onToast('Gespeichert');
     } catch {
-      onToast('Teilen hat leider nicht geklappt');
+      onToast('Teilen fehlgeschlagen');
     } finally {
       setSharing(false);
     }
   };
-
-  const nextThreshold =
-    visitCount <= 0 ? 1 : visitCount < 2 ? 2 : visitCount < 3 ? 3 : visitCount < 5 ? 5 : null;
 
   return (
     <AnimatePresence>
@@ -107,41 +103,38 @@ export function CardDetailModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/84 p-5 backdrop-blur-sm"
-          style={{ paddingTop: 'calc(max(env(safe-area-inset-top, 0px), 16px) + 12px)' }}
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/94 p-5"
+          style={{ paddingTop: 'calc(max(env(safe-area-inset-top, 0px), 16px) + 10px)' }}
           onClick={onClose}
         >
           <motion.div
-            initial={{ scale: 0.88, y: 20, opacity: 0 }}
+            initial={{ scale: 0.9, y: 18, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
-            exit={{ scale: 0.9, y: 16, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 340, damping: 28 }}
+            exit={{ scale: 0.92, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 28 }}
             onClick={(e) => e.stopPropagation()}
-            className="flex w-full max-w-[332px] flex-col items-center gap-3.5"
+            className="flex w-full max-w-[330px] flex-col items-center gap-3.5"
           >
             <div className="flex w-full items-center justify-between">
-              <span className="font-display rounded-md bg-[#242c27] px-3 py-1 text-[12px] font-extrabold tracking-[0.14em] text-[#f2efe9] uppercase ring-1 ring-white/12">
+              <span className="font-display border border-[#333] px-2.5 py-1 text-[11px] font-bold tracking-[0.16em] text-white uppercase">
                 {getCardTierLabel(tier)}
               </span>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Schließen"
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#242c27] text-[#f2efe9] ring-1 ring-white/15 active:scale-90"
+                className="flex h-10 w-10 items-center justify-center border border-[#333] text-white active:bg-white active:text-black"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            {show3D && canShowFCM3D ? (
-              <div className="stadium-card w-full overflow-hidden rounded-[22px] p-4">
-                <p className="font-display mb-1 text-center text-[13px] font-black tracking-[0.18em] text-sky-300 uppercase">
-                  Avnet Arena
+            {show3D && canShow3D ? (
+              <div className="w-full border border-[#2c2c2c] bg-[#080808] p-2">
+                <p className="font-display py-1 text-center text-[13px] font-black tracking-[0.18em] text-white uppercase">
+                  {stadium.name}
                 </p>
-                <FCMStadium3D size={280} interactive autoRotate />
-                <p className="mt-1 text-center text-[11px] text-[#9aa39d]">
-                  Zum Drehen & Kippen wischen
-                </p>
+                <Stadium3DModel stadium={stadium} size={290} interactive autoRotate />
               </div>
             ) : (
               <div
@@ -152,7 +145,7 @@ export function CardDetailModal({
               >
                 <div
                   ref={cardRef}
-                  className="rounded-[18px] transition-transform duration-150 ease-out"
+                  className="transition-transform duration-150 ease-out"
                   style={{
                     transform: `rotateY(${tilt.x * 13}deg) rotateX(${-tilt.y * 13}deg)`,
                   }}
@@ -169,30 +162,16 @@ export function CardDetailModal({
               </div>
             )}
 
-            {!isLocked && !stadium.isFCM && nextThreshold && (
-              <p className="text-center text-[12px] text-[#9aa39d]">
-                Noch <span className="font-bold text-[#f2efe9]">{nextThreshold - visitCount}</span>{' '}
-                weitere{nextThreshold - visitCount === 1 ? 'r Besuch' : ' Besuche'} bis zur nächsten
-                Glitzerstufe
-              </p>
-            )}
-            {isLocked && (
-              <p className="text-center text-[12px] text-[#9aa39d]">
-                Trage einen Besuch in <span className="text-[#f2efe9]">{stadium.city}</span> ein, um
-                diese Sammelkarte freizuschalten.
-              </p>
-            )}
-
-            <div className="flex w-full items-center gap-2">
+            <div className="flex w-full items-center gap-1.5">
               {!isLocked && (
                 <button
                   type="button"
                   onClick={handleShare}
                   disabled={sharing}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#22a055] py-3.5 text-[14px] font-bold text-[#f2efe9] active:scale-[0.97] disabled:opacity-60"
+                  className="font-display flex flex-1 items-center justify-center gap-2 bg-white py-3 text-[15px] font-black tracking-[0.12em] text-black uppercase active:bg-[#d4d4d4] disabled:opacity-60"
                 >
-                  <Share2 className="h-4.5 w-4.5" />
-                  {sharing ? 'Erstelle Bild…' : 'Teilen (WhatsApp)'}
+                  <Share2 className="h-4 w-4" />
+                  {sharing ? 'Lädt…' : 'Teilen'}
                 </button>
               )}
 
@@ -200,25 +179,21 @@ export function CardDetailModal({
                 <button
                   type="button"
                   onClick={enableGyro}
-                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ring-1 active:scale-90 ${
-                    gyroActive
-                      ? 'bg-[#eab308]/20 text-[#eab308] ring-[#eab308]/45'
-                      : 'bg-[#242c27] text-[#c7cec9] ring-white/10'
-                  }`}
                   aria-label="Kipp-Effekt"
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center border ${
+                    gyroActive ? 'border-white bg-white text-black' : 'border-[#333] text-white'
+                  }`}
                 >
-                  <Smartphone className="h-5 w-5" />
+                  <Smartphone className="h-4.5 w-4.5" />
                 </button>
               )}
 
-              {canShowFCM3D && (
+              {canShow3D && (
                 <button
                   type="button"
                   onClick={() => setShow3D((v) => !v)}
-                  className={`flex h-12 items-center justify-center gap-1.5 rounded-xl px-3.5 text-[12px] font-bold ring-1 active:scale-90 ${
-                    show3D
-                      ? 'bg-sky-500 text-white ring-sky-300'
-                      : 'bg-[#242c27] text-sky-200 ring-sky-400/35'
+                  className={`font-display flex h-11 items-center justify-center gap-1.5 border px-3 text-[12px] font-black tracking-[0.1em] uppercase ${
+                    show3D ? 'border-white bg-white text-black' : 'border-[#333] text-white'
                   }`}
                 >
                   <Box className="h-4 w-4" />

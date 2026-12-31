@@ -75,8 +75,8 @@ function AppShell() {
 
   if (!loaded) {
     return (
-      <div className="app-bg flex h-full w-full items-center justify-center">
-        <p className="font-display text-[22px] font-black tracking-[0.22em] text-[#eab308] uppercase">
+      <div className="flex h-full w-full items-center justify-center bg-black">
+        <p className="font-display text-[24px] font-black tracking-[0.24em] text-white uppercase">
           Pitch65
         </p>
       </div>
@@ -197,7 +197,6 @@ function AppShell() {
           setQuickAddOpen(false);
           setMapFilterOverride('all');
           setActiveTab('map');
-          showToast('Tippe ein Stadion auf der Karte an → Stern');
         }}
       />
 
@@ -288,13 +287,13 @@ function ToastBanner({ message }: { message: string | null }) {
     <AnimatePresence>
       {message && (
         <motion.div
-          initial={{ opacity: 0, y: 20, scale: 0.94 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 12, scale: 0.94 }}
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 10 }}
           className="pointer-events-none fixed inset-x-0 z-[80] flex justify-center px-4"
-          style={{ bottom: 'calc(max(env(safe-area-inset-bottom, 0px), 12px) + 86px)' }}
+          style={{ bottom: 'calc(max(env(safe-area-inset-bottom, 0px), 8px) + 74px)' }}
         >
-          <span className="stadium-bar rounded-full px-4 py-2 text-[12.5px] font-bold text-[#f2efe9]">
+          <span className="font-display border border-[#3a3a3a] bg-black px-4 py-2 text-[12px] font-bold tracking-[0.12em] text-white uppercase">
             {message}
           </span>
         </motion.div>

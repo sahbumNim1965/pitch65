@@ -15,8 +15,8 @@ export default defineConfig({
         name: 'Pitch65',
         short_name: 'Pitch65',
         description: 'Dein modernes Stadion-Logbuch, Sammelalbum & Wimpelraum für Deutschlands Profiligen.',
-        theme_color: '#07090e',
-        background_color: '#07090e',
+        theme_color: '#000000',
+        background_color: '#000000',
         display: 'standalone',
         orientation: 'portrait',
         start_url: './',
@@ -42,7 +42,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,woff2}'],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/router\.project-osrm\.org\//,

@@ -1,41 +1,4 @@
-import {
-  Award,
-  Bus,
-  Camera,
-  CloudRain,
-  Compass,
-  Crown,
-  Flag,
-  Flame,
-  MapPin,
-  Moon,
-  Repeat,
-  Route,
-  Shield,
-  Star,
-  Trophy,
-  Zap,
-} from 'lucide-react';
 import type { WimpelDefinition } from '../types';
-
-const ICONS = {
-  flag: Flag,
-  bus: Bus,
-  compass: Compass,
-  flame: Flame,
-  moon: Moon,
-  trophy: Trophy,
-  star: Star,
-  mapPin: MapPin,
-  repeat: Repeat,
-  crown: Crown,
-  camera: Camera,
-  shield: Shield,
-  zap: Zap,
-  route: Route,
-  award: Award,
-  cloudRain: CloudRain,
-};
 
 interface WimpelGraphicProps {
   definition: WimpelDefinition;
@@ -45,8 +8,8 @@ interface WimpelGraphicProps {
 }
 
 /**
- * Realistic woven-cloth football pennant hanging from a brass nail on a clubhouse wall.
- * Locked state renders as an empty brass hook with a subtle chalk silhouette outline!
+ * Authentic physical stitched cloth football pennant hanging directly on the real
+ * clubhouse wood/slate wall. Zero UI boxes, zero generic icon circles!
  */
 export function WimpelGraphic({
   definition,
@@ -54,18 +17,19 @@ export function WimpelGraphic({
   size = 'md',
   animate = true,
 }: WimpelGraphicProps) {
-  const Icon = ICONS[definition.iconName] ?? Flag;
   const [bodyColor, accentColor, trimColor] = definition.colors;
-
   const dims =
     size === 'lg'
-      ? { w: 192, h: 256, icon: 36, titleSize: 11 }
+      ? { w: 196, h: 258, mainSize: 16, subSize: 8.5 }
       : size === 'sm'
-      ? { w: 72, h: 98, icon: 16, titleSize: 6 }
-      : { w: 104, h: 144, icon: 20, titleSize: 7.5 };
+      ? { w: 68, h: 92, mainSize: 8, subSize: 5 }
+      : { w: 102, h: 140, mainSize: 10.5, subSize: 6.2 };
 
-  const uid = `wp-${definition.id}-${size}`;
+  const uid = `pen-${definition.id}-${size}`;
   const isLegendary = definition.rarity === 'legendary';
+  const words = definition.title.toUpperCase().split(' ');
+  const line1 = words[0] ?? '';
+  const line2 = words.slice(1).join(' ');
 
   return (
     <div
@@ -80,159 +44,161 @@ export function WimpelGraphic({
       <svg
         width={dims.w}
         height={dims.h}
-        viewBox="0 0 120 164"
+        viewBox="0 0 120 166"
         className="overflow-visible"
       >
         <defs>
-          <linearGradient id={`${uid}-cloth`} x1="0" y1="0" x2="1" y2="0.8">
+          <linearGradient id={`${uid}-fabric`} x1="0" y1="0" x2="1" y2="0.6">
             <stop offset="0%" stopColor={bodyColor} />
-            <stop offset="48%" stopColor={accentColor} />
+            <stop offset="52%" stopColor={accentColor} />
             <stop offset="100%" stopColor={bodyColor} />
           </linearGradient>
-          <pattern id={`${uid}-weave`} width="4" height="4" patternUnits="userSpaceOnUse">
-            <path d="M0 4L4 0M-1 1L1 -1M3 5L5 3" stroke="rgba(255,255,255,0.06)" strokeWidth="0.7" />
+          <pattern id={`${uid}-twill`} width="3" height="3" patternUnits="userSpaceOnUse">
+            <path d="M0 3L3 0" stroke="rgba(255,255,255,0.08)" strokeWidth="0.65" />
+            <path d="M0 0L3 3" stroke="rgba(0,0,0,0.09)" strokeWidth="0.5" />
           </pattern>
-          <linearGradient id={`${uid}-fold`} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="rgba(0,0,0,0.32)" />
-            <stop offset="28%" stopColor="rgba(255,255,255,0.16)" />
-            <stop offset="56%" stopColor="rgba(0,0,0,0.08)" />
-            <stop offset="82%" stopColor="rgba(255,255,255,0.09)" />
-            <stop offset="100%" stopColor="rgba(0,0,0,0.36)" />
+          <linearGradient id={`${uid}-drape`} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="rgba(0,0,0,0.38)" />
+            <stop offset="22%" stopColor="rgba(255,255,255,0.18)" />
+            <stop offset="48%" stopColor="rgba(0,0,0,0.08)" />
+            <stop offset="76%" stopColor="rgba(255,255,255,0.12)" />
+            <stop offset="100%" stopColor="rgba(0,0,0,0.42)" />
           </linearGradient>
           <linearGradient id={`${uid}-brass`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#fde68a" />
-            <stop offset="50%" stopColor="#ca8a04" />
-            <stop offset="100%" stopColor="#713f12" />
+            <stop offset="55%" stopColor="#b45309" />
+            <stop offset="100%" stopColor="#451a03" />
           </linearGradient>
-          <filter id={`${uid}-shadow`} x="-25%" y="-10%" width="150%" height="135%">
-            <feDropShadow dx="3" dy="8" stdDeviation="5" floodColor="#000000" floodOpacity="0.68" />
+          <filter id={`${uid}-drop`} x="-30%" y="-8%" width="160%" height="135%">
+            <feDropShadow dx="4" dy="10" stdDeviation="6" floodColor="#000000" floodOpacity="0.82" />
           </filter>
         </defs>
 
         {/* Brass wall nail */}
-        <circle cx="60" cy="6" r="4" fill="url(#${uid}-brass)" />
-        <circle cx="60" cy="6" r="4" fill={unlocked ? '#d97706' : '#574c3f'} stroke="#fef3c7" strokeOpacity={unlocked ? 0.55 : 0.2} strokeWidth="0.8" />
+        <circle cx="60" cy="6" r="3.8" fill={`url(#${uid}-brass)`} stroke="#fef3c7" strokeOpacity={unlocked ? 0.5 : 0.16} strokeWidth="0.7" />
 
         {!unlocked ? (
-          /* Locked: empty brass hook + subtle chalk silhouette on clubhouse wall */
-          <g opacity="0.48">
-            <path d="M 30 24 L 60 8 L 90 24" fill="none" stroke="#857563" strokeWidth="1.2" strokeDasharray="3 3" />
+          <g opacity="0.34">
             <path
-              d="M 18 24 L 102 24 L 102 98 L 60 144 L 18 98 Z"
-              fill="rgba(0,0,0,0.22)"
-              stroke="#786b5c"
-              strokeWidth="1.4"
+              d="M 20 26 L 100 26 L 100 100 L 60 148 L 20 100 Z"
+              fill="rgba(0,0,0,0.28)"
+              stroke="#a8a29e"
+              strokeWidth="1.2"
               strokeDasharray="4 4"
             />
           </g>
         ) : (
-          <g filter={`url(#${uid}-shadow)`}>
+          <g filter={`url(#${uid}-drop)`}>
             {/* Twisted hanging cord */}
             <path
-              d="M 21 22 L 60 7 L 99 22"
+              d="M 20 22 L 60 7 L 100 22"
               fill="none"
-              stroke={isLegendary ? '#fde047' : '#e7e2d7'}
-              strokeWidth="2.1"
+              stroke={isLegendary ? '#f59e0b' : '#e7e2d5'}
+              strokeWidth="2.2"
               strokeLinecap="round"
             />
 
-            {/* Wooden dowel bar with brass end caps */}
-            <rect x="10" y="20" width="100" height="5.5" rx="2" fill="#4a3728" stroke="#291d14" strokeWidth="0.8" />
-            <circle cx="10" cy="22.7" r="3.6" fill={`url(#${uid}-brass)`} />
-            <circle cx="110" cy="22.7" r="3.6" fill={`url(#${uid}-brass)`} />
+            {/* Wooden rod + brass caps */}
+            <rect x="10" y="20" width="100" height="5" fill="#3a281c" stroke="#1b120c" strokeWidth="0.8" />
+            <circle cx="10" cy="22.5" r="3.5" fill={`url(#${uid}-brass)`} />
+            <circle cx="110" cy="22.5" r="3.5" fill={`url(#${uid}-brass)`} />
 
-            {/* Outer classic braided gold/cream fringe border */}
+            {/* Thick stitched fringe border */}
             <path
-              d="M 16 25 L 104 25 L 104 102 L 60 149 L 16 102 Z"
-              fill={isLegendary ? '#eab308' : trimColor}
+              d="M 15 25 L 105 25 L 105 104 L 60 153 L 15 104 Z"
+              fill={isLegendary ? '#d97706' : trimColor}
             />
-
-            {/* Main woven pennant cloth */}
             <path
-              d="M 19 27 L 101 27 L 101 100 L 60 144 L 19 100 Z"
-              fill={`url(#${uid}-cloth)`}
-            />
-
-            {/* Horizontal club chevron stripe */}
-            <path
-              d="M 19 72 L 101 52 L 101 66 L 19 86 Z"
-              fill="rgba(255,255,255,0.2)"
-            />
-
-            {/* Woven fabric grain */}
-            <path
-              d="M 19 27 L 101 27 L 101 100 L 60 144 L 19 100 Z"
-              fill={`url(#${uid}-weave)`}
-            />
-
-            {/* Realistic fabric fold shading */}
-            <path
-              d="M 19 27 L 101 27 L 101 100 L 60 144 L 19 100 Z"
-              fill={`url(#${uid}-fold)`}
-            />
-
-            {/* Stitched inner line */}
-            <path
-              d="M 24 32 L 96 32 L 96 98 L 60 136 L 24 98 Z"
+              d="M 15 25 L 105 25 L 105 104 L 60 153 L 15 104 Z"
               fill="none"
-              stroke="rgba(242,239,233,0.45)"
+              stroke="rgba(0,0,0,0.3)"
+              strokeWidth="1.4"
+              strokeDasharray="2 2.5"
+            />
+
+            {/* Main cloth pennant */}
+            <path
+              d="M 19 28 L 101 28 L 101 101 L 60 147 L 19 101 Z"
+              fill={`url(#${uid}-fabric)`}
+            />
+
+            {/* Classic horizontal embroidered stripe */}
+            <rect x="19" y="42" width="82" height="5" fill="rgba(255,255,255,0.22)" />
+            <path d="M 19 96 L 101 96 L 96 102 L 24 102 Z" fill="rgba(0,0,0,0.25)" />
+
+            {/* Woven twill texture */}
+            <path
+              d="M 19 28 L 101 28 L 101 101 L 60 147 L 19 101 Z"
+              fill={`url(#${uid}-twill)`}
+            />
+
+            {/* Realistic cloth drape shading */}
+            <path
+              d="M 19 28 L 101 28 L 101 101 L 60 147 L 19 101 Z"
+              fill={`url(#${uid}-drape)`}
+            />
+
+            {/* Embroidered golden/white inner stitch */}
+            <path
+              d="M 24 33 L 96 33 L 96 98 L 60 138 L 24 98 Z"
+              fill="none"
+              stroke="rgba(255,255,255,0.5)"
               strokeWidth="0.9"
               strokeDasharray="2.8 2.2"
             />
 
-            {/* Tassel fringe at bottom tip */}
-            <line x1="60" y1="149" x2="60" y2="155" stroke={isLegendary ? '#fde047' : trimColor} strokeWidth="2.4" />
-            <path
-              d="M 55 154 L 65 154 L 67 163 L 53 163 Z"
-              fill={isLegendary ? '#eab308' : trimColor}
-            />
-
-            {/* Embroidered emblem backing patch */}
-            <circle
-              cx="60"
-              cy="72"
-              r="20"
-              fill="rgba(13,17,15,0.48)"
-              stroke={isLegendary ? '#fde047' : 'rgba(242,239,233,0.68)'}
-              strokeWidth="1.6"
-            />
-
-            {/* Classic pennant lettering */}
-            {size !== 'sm' && (
+            {/* Embroidered typography directly on the cloth */}
+            <text
+              x="60"
+              y={line2 ? 71 : 76}
+              textAnchor="middle"
+              fill="#f8f5ef"
+              fontSize={dims.mainSize * 1.15}
+              fontWeight="900"
+              letterSpacing="0.8"
+              style={{
+                fontFamily: 'Barlow Condensed, sans-serif',
+                textShadow: '0 1px 2px rgba(0,0,0,0.65)',
+              }}
+            >
+              {line1.slice(0, 12)}
+            </text>
+            {line2 && (
               <text
                 x="60"
-                y="112"
+                y="84"
                 textAnchor="middle"
-                fill="#f2efe9"
-                fontSize={dims.titleSize}
-                fontWeight="800"
-                letterSpacing="1.2"
+                fill="#f8f5ef"
+                fontSize={dims.mainSize * 1.05}
+                fontWeight="900"
+                letterSpacing="0.8"
                 style={{ fontFamily: 'Barlow Condensed, sans-serif' }}
               >
-                {definition.title.toUpperCase().slice(0, 14)}
+                {line2.slice(0, 12)}
               </text>
             )}
+            <text
+              x="60"
+              y="112"
+              textAnchor="middle"
+              fill="rgba(255,255,255,0.82)"
+              fontSize={dims.subSize * 1.08}
+              fontWeight="700"
+              letterSpacing="0.7"
+              style={{ fontFamily: 'Barlow Condensed, sans-serif' }}
+            >
+              {definition.subtitle.toUpperCase().slice(0, 16)}
+            </text>
+
+            {/* Bottom tassel */}
+            <line x1="60" y1="152" x2="60" y2="157" stroke={isLegendary ? '#f59e0b' : trimColor} strokeWidth="2.4" />
+            <path
+              d="M 55 156 L 65 156 L 67 165 L 53 165 Z"
+              fill={isLegendary ? '#d97706' : trimColor}
+            />
           </g>
         )}
       </svg>
-
-      {/* Center crisp icon */}
-      {unlocked && (
-        <div
-          className="pointer-events-none absolute flex items-center justify-center"
-          style={{
-            top: `${(72 / 164) * 100}%`,
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-          }}
-        >
-          <Icon
-            style={{ width: dims.icon, height: dims.icon }}
-            className="text-[#f2efe9] drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)]"
-            strokeWidth={2.2}
-          />
-        </div>
-      )}
     </div>
   );
 }

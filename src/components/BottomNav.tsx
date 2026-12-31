@@ -1,5 +1,4 @@
 import { Award, BookOpen, Home, Map as MapIcon, Plus } from 'lucide-react';
-import { motion } from 'framer-motion';
 import type { AppTab } from '../types';
 
 interface BottomNavProps {
@@ -18,6 +17,9 @@ const RIGHT_TABS: Array<{ id: AppTab; label: string; icon: typeof Home }> = [
   { id: 'wimpel', label: 'Wimpel', icon: Award },
 ];
 
+/**
+ * Edge-to-edge sharp monochrome bottom navigation (zero floating AI pills!).
+ */
 export function BottomNav({ activeTab, onChangeTab, onOpenQuickAdd }: BottomNavProps) {
   const renderTab = (tab: { id: AppTab; label: string; icon: typeof Home }) => {
     const Icon = tab.icon;
@@ -27,24 +29,18 @@ export function BottomNav({ activeTab, onChangeTab, onOpenQuickAdd }: BottomNavP
         key={tab.id}
         type="button"
         onClick={() => onChangeTab(tab.id)}
-        className="relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl py-2 transition-colors active:scale-95"
+        className="relative flex flex-1 flex-col items-center justify-center gap-1 py-2.5 transition-colors active:opacity-70"
       >
         {isActive && (
-          <motion.span
-            layoutId="nav-active-pill"
-            transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-            className="absolute inset-x-1 inset-y-0.5 rounded-xl bg-[#f2efe9]/[0.1] ring-1 ring-[#eab308]/35"
-          />
+          <span className="absolute inset-x-3 top-0 h-[2px] bg-white" />
         )}
         <Icon
-          className={`relative z-10 h-[20px] w-[20px] transition-colors ${
-            isActive ? 'text-[#eab308]' : 'text-[#9aa39d]'
-          }`}
-          strokeWidth={isActive ? 2.3 : 1.9}
+          className={`h-[19px] w-[19px] ${isActive ? 'text-white' : 'text-[#666666]'}`}
+          strokeWidth={isActive ? 2.4 : 1.8}
         />
         <span
-          className={`font-display relative z-10 text-[11px] font-bold tracking-[0.06em] uppercase transition-colors ${
-            isActive ? 'text-[#f2efe9]' : 'text-[#8c968f]'
+          className={`font-display text-[10.5px] leading-none font-bold tracking-[0.1em] uppercase ${
+            isActive ? 'text-white' : 'text-[#666666]'
           }`}
         >
           {tab.label}
@@ -54,28 +50,27 @@ export function BottomNav({ activeTab, onChangeTab, onOpenQuickAdd }: BottomNavP
   };
 
   return (
-    <div
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3.5"
-      style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 12px)' }}
+    <nav
+      aria-label="Hauptnavigation"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#242424] bg-black"
+      style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 6px)' }}
     >
-      <nav
-        aria-label="Hauptnavigation"
-        className="stadium-bar pointer-events-auto flex w-full max-w-[430px] items-center justify-between gap-1 rounded-[22px] px-2 py-1.5"
-      >
+      <div className="mx-auto flex w-full max-w-[520px] items-stretch justify-between px-1">
         {LEFT_TABS.map(renderTab)}
 
-        <motion.button
+        <button
           type="button"
-          whileTap={{ scale: 0.9 }}
           onClick={onOpenQuickAdd}
-          aria-label="Neuen Eintrag hinzufügen"
-          className="relative mx-1 flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-2xl bg-[#22a055] text-[#f2efe9] shadow-[0_6px_18px_rgba(34,160,85,0.42),inset_0_1px_0_rgba(255,255,255,0.3)] ring-1 ring-[#f2efe9]/20"
+          aria-label="Neu eintragen"
+          className="flex flex-1 items-center justify-center py-2 active:opacity-80"
         >
-          <Plus className="h-6 w-6" strokeWidth={2.75} />
-        </motion.button>
+          <span className="flex h-[38px] w-[50px] items-center justify-center rounded-[2px] bg-white text-black">
+            <Plus className="h-5 w-5" strokeWidth={2.8} />
+          </span>
+        </button>
 
         {RIGHT_TABS.map(renderTab)}
-      </nav>
-    </div>
+      </div>
+    </nav>
   );
 }
