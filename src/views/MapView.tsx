@@ -78,24 +78,26 @@ export function MapView({
     });
   }, [filter, visitsByStadium, settings.wishlistIds, settings.favoriteClubId]);
 
+  const showFcmLegend =
+    settings.favoriteClubId === 'fcm' && (visitsByStadium.get('fcm')?.length ?? 0) > 0;
+
   return (
     <div className="relative h-full w-full overflow-hidden">
-      {/* Top overlay header + filter pills */}
       <div
         className="pointer-events-none fixed inset-x-0 top-0 z-20 mx-auto max-w-[520px] px-4"
-        style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 12px)' }}
+        style={{ paddingTop: 'calc(max(env(safe-area-inset-top, 0px), 16px) + 6px)' }}
       >
         <div className="pointer-events-auto mb-2.5 flex items-center justify-between">
           <div>
-            <h1 className="text-[20px] font-black tracking-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
+            <h1 className="font-display text-[26px] leading-none font-black tracking-wide text-[#f2efe9] uppercase">
               Deutschland-Karte
             </h1>
-            <p className="text-[11px] font-medium text-slate-300/90 drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)]">
-              Pin tippen · Zoomen mit zwei Fingern
+            <p className="mt-0.5 text-[11px] font-medium text-[#9aa39d]">
+              Pin tippen · Zwei Finger oder + / − zoomen
             </p>
           </div>
-          <span className="glass-pill tabular rounded-full px-3 py-1 text-[11.5px] font-bold text-emerald-300">
-            {filteredStadiums.length} Stadien
+          <span className="stadium-bar tabular rounded-lg px-2.5 py-1 text-[11.5px] font-bold text-[#eab308]">
+            {filteredStadiums.length}
           </span>
         </div>
 
@@ -107,10 +109,10 @@ export function MapView({
                 key={String(f.id)}
                 type="button"
                 onClick={() => setFilter(f.id)}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-semibold transition active:scale-95 ${
+                className={`shrink-0 rounded-lg px-3 py-1.5 text-[11.5px] font-bold transition active:scale-95 ${
                   active
-                    ? 'bg-emerald-400 text-[#05120e] shadow-[0_4px_14px_rgba(52,211,153,0.35)]'
-                    : 'glass-pill text-slate-200'
+                    ? 'bg-[#eab308] text-[#111412]'
+                    : 'stadium-bar text-[#d2d7d3]'
                 }`}
               >
                 {f.label}
@@ -120,8 +122,7 @@ export function MapView({
         </div>
       </div>
 
-      {/* Fullscreen drawn Germany map */}
-      <div className="h-full w-full pt-[92px] pb-[78px]">
+      <div className="h-full w-full pt-[98px] pb-[78px]">
         <GermanyMap
           stadiums={filteredStadiums}
           visitsByStadium={visitsByStadium}
@@ -133,36 +134,34 @@ export function MapView({
         />
       </div>
 
-      {/* Helpful floating pill when the personal map is still empty */}
       {filter === 'mine' && filteredStadiums.length === 0 && (
         <div
           className="fixed inset-x-0 z-10 flex justify-center px-4"
-          style={{ bottom: 'calc(max(env(safe-area-inset-bottom, 0px), 12px) + 114px)' }}
+          style={{ bottom: 'calc(max(env(safe-area-inset-bottom, 0px), 12px) + 120px)' }}
         >
           <button
             type="button"
             onClick={() => setFilter('all')}
-            className="glass-pill rounded-full px-4 py-2 text-[12px] font-semibold text-slate-200 active:scale-95"
+            className="stadium-bar rounded-full px-4 py-2 text-[12px] font-bold text-[#f2efe9] active:scale-95"
           >
-            Noch leer · <span className="text-emerald-300">Alle 56 anzeigen</span>
+            Noch leer · <span className="text-[#eab308]">Alle 56 anzeigen</span>
           </button>
         </div>
       )}
 
-      {/* Subtle compact legend */}
       <div
-        className="pointer-events-none fixed left-4 z-10 flex items-center gap-3 rounded-full bg-black/50 px-3 py-1.5 text-[10px] font-semibold text-slate-300 ring-1 ring-white/10 backdrop-blur-md"
-        style={{ bottom: 'calc(max(env(safe-area-inset-bottom, 0px), 12px) + 76px)' }}
+        className="pointer-events-none fixed left-4 z-10 flex items-center gap-3 rounded-lg bg-[#141a16]/90 px-3 py-1.5 text-[10px] font-bold text-[#c7cec9] ring-1 ring-white/10"
+        style={{ bottom: 'calc(max(env(safe-area-inset-bottom, 0px), 12px) + 80px)' }}
       >
         <span className="inline-flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-white ring-1 ring-emerald-400" /> Besucht
+          <span className="h-2 w-2 rounded-full bg-[#f2efe9] ring-1 ring-[#22a055]" /> Besucht
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-amber-300" /> Wunsch
+          <span className="h-2 w-2 rounded-full bg-[#eab308]" /> Wunsch
         </span>
-        {(visitsByStadium.get('fcm')?.length ?? 0) > 0 && (
+        {showFcmLegend && (
           <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-sky-400" /> 3D
+            <span className="h-2 w-2 rounded-full bg-[#0066cc]" /> FCM
           </span>
         )}
       </div>

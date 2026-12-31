@@ -12,6 +12,7 @@ interface CardDetailModalProps {
   tier: CardTier;
   visitCount: number;
   firstVisitDate?: string;
+  isFavoriteClub: boolean;
   gyroEnabled: boolean;
   onClose: () => void;
   onToast: (msg: string) => void;
@@ -22,6 +23,7 @@ export function CardDetailModal({
   tier,
   visitCount,
   firstVisitDate,
+  isFavoriteClub,
   gyroEnabled,
   onClose,
   onToast,
@@ -32,14 +34,16 @@ export function CardDetailModal({
   const [show3D, setShow3D] = useState(false);
   const [gyroActive, setGyroActive] = useState(false);
 
+  const isLocked = tier === 'locked';
+  const canShowFCM3D = Boolean(stadium?.isFCM && isFavoriteClub && !isLocked);
+
   useEffect(() => {
     setShow3D(false);
     setTilt({ x: 0, y: 0 });
   }, [stadium?.id]);
 
-  // Optional iPhone/Android gyroscope tilt
   useEffect(() => {
-    if (!stadium || !gyroActive || tier === 'locked') return;
+    if (!stadium || !gyroActive || isLocked) return;
     const onOrientation = (e: DeviceOrientationEvent) => {
       const gx = Math.max(-1, Math.min(1, (e.gamma ?? 0) / 28));
       const gy = Math.max(-1, Math.min(1, ((e.beta ?? 45) - 45) / 28));
@@ -47,7 +51,7 @@ export function CardDetailModal({
     };
     window.addEventListener('deviceorientation', onOrientation);
     return () => window.removeEventListener('deviceorientation', onOrientation);
-  }, [stadium, gyroActive, tier]);
+  }, [stadium, gyroActive, isLocked]);
 
   const enableGyro = async () => {
     const dev = DeviceOrientationEvent as unknown as {
@@ -56,11 +60,8 @@ export function CardDetailModal({
     if (typeof dev?.requestPermission === 'function') {
       try {
         const res = await dev.requestPermission();
-        if (res === 'granted') {
-          setGyroActive((v) => !v);
-        } else {
-          onToast('Bewegungssensor nicht freigegeben');
-        }
+        if (res === 'granted') setGyroActive((v) => !v);
+        else onToast('Bewegungssensor nicht freigegeben');
       } catch {
         onToast('Bewegungssensor nicht verfügbar');
       }
@@ -72,9 +73,10 @@ export function CardDetailModal({
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (gyroActive) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-    const y = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-    setTilt({ x, y });
+    setTilt({
+      x: ((e.clientX - rect.left) / rect.width - 0.5) * 2,
+      y: ((e.clientY - rect.top) / rect.height - 0.5) * 2,
+    });
   };
 
   const handleShare = async () => {
@@ -95,7 +97,6 @@ export function CardDetailModal({
     }
   };
 
-  const isLocked = tier === 'locked';
   const nextThreshold =
     visitCount <= 0 ? 1 : visitCount < 2 ? 2 : visitCount < 3 ? 3 : visitCount < 5 ? 5 : null;
 
@@ -106,41 +107,40 @@ export function CardDetailModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/82 p-5 backdrop-blur-xl"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/84 p-5 backdrop-blur-sm"
+          style={{ paddingTop: 'calc(max(env(safe-area-inset-top, 0px), 16px) + 12px)' }}
           onClick={onClose}
         >
           <motion.div
-            initial={{ scale: 0.86, y: 24, opacity: 0 }}
+            initial={{ scale: 0.88, y: 20, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
-            exit={{ scale: 0.9, y: 18, opacity: 0 }}
+            exit={{ scale: 0.9, y: 16, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 340, damping: 28 }}
             onClick={(e) => e.stopPropagation()}
-            className="flex w-full max-w-[340px] flex-col items-center gap-4"
+            className="flex w-full max-w-[332px] flex-col items-center gap-3.5"
           >
-            {/* Top close bar */}
             <div className="flex w-full items-center justify-between">
-              <span className="rounded-full bg-white/[0.08] px-3 py-1 text-[11px] font-semibold text-slate-300 ring-1 ring-white/10">
+              <span className="font-display rounded-md bg-[#242c27] px-3 py-1 text-[12px] font-extrabold tracking-[0.14em] text-[#f2efe9] uppercase ring-1 ring-white/12">
                 {getCardTierLabel(tier)}
               </span>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Schließen"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.08] text-white ring-1 ring-white/10 active:scale-90"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#242c27] text-[#f2efe9] ring-1 ring-white/15 active:scale-90"
               >
-                <X className="h-4.5 w-4.5" />
+                <X className="h-5 w-5" />
               </button>
             </div>
 
-            {/* Interactive 3D tilt card OR 3D FCM stadium view */}
-            {show3D && stadium.isFCM ? (
-              <div className="glass-panel w-full overflow-hidden rounded-[26px] p-4">
-                <p className="mb-1 text-center text-[11px] font-bold tracking-[0.18em] text-sky-300 uppercase">
-                  3D Avnet Arena
+            {show3D && canShowFCM3D ? (
+              <div className="stadium-card w-full overflow-hidden rounded-[22px] p-4">
+                <p className="font-display mb-1 text-center text-[13px] font-black tracking-[0.18em] text-sky-300 uppercase">
+                  Avnet Arena
                 </p>
                 <FCMStadium3D size={280} interactive autoRotate />
-                <p className="mt-1 text-center text-[11px] text-slate-400">
-                  Zum Drehen wischen
+                <p className="mt-1 text-center text-[11px] text-[#9aa39d]">
+                  Zum Drehen & Kippen wischen
                 </p>
               </div>
             ) : (
@@ -152,7 +152,7 @@ export function CardDetailModal({
               >
                 <div
                   ref={cardRef}
-                  className="rounded-[26px] transition-transform duration-150 ease-out"
+                  className="rounded-[18px] transition-transform duration-150 ease-out"
                   style={{
                     transform: `rotateY(${tilt.x * 13}deg) rotateX(${-tilt.y * 13}deg)`,
                   }}
@@ -169,30 +169,27 @@ export function CardDetailModal({
               </div>
             )}
 
-            {/* Next tier info for non-FCM unlocked cards */}
             {!isLocked && !stadium.isFCM && nextThreshold && (
-              <p className="text-center text-[12px] text-slate-400">
-                Noch <span className="font-bold text-white">{nextThreshold - visitCount}</span>{' '}
+              <p className="text-center text-[12px] text-[#9aa39d]">
+                Noch <span className="font-bold text-[#f2efe9]">{nextThreshold - visitCount}</span>{' '}
                 weitere{nextThreshold - visitCount === 1 ? 'r Besuch' : ' Besuche'} bis zur nächsten
                 Glitzerstufe
               </p>
             )}
             {isLocked && (
-              <p className="text-center text-[12px] text-slate-400">
-                Trage einen Besuch in <span className="text-white">{stadium.city}</span> ein, um
-                diese Karte freizuschalten
-                {stadium.isFCM ? ' – inklusive einzigartigem FCM-Glitzereffekt.' : '.'}
+              <p className="text-center text-[12px] text-[#9aa39d]">
+                Trage einen Besuch in <span className="text-[#f2efe9]">{stadium.city}</span> ein, um
+                diese Sammelkarte freizuschalten.
               </p>
             )}
 
-            {/* Action buttons */}
-            <div className="flex w-full items-center gap-2.5">
+            <div className="flex w-full items-center gap-2">
               {!isLocked && (
                 <button
                   type="button"
                   onClick={handleShare}
                   disabled={sharing}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-400 to-sky-400 py-3.5 text-[14px] font-bold text-[#05120e] shadow-[0_8px_28px_rgba(52,211,153,0.3)] active:scale-[0.97] disabled:opacity-60"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#22a055] py-3.5 text-[14px] font-bold text-[#f2efe9] active:scale-[0.97] disabled:opacity-60"
                 >
                   <Share2 className="h-4.5 w-4.5" />
                   {sharing ? 'Erstelle Bild…' : 'Teilen (WhatsApp)'}
@@ -203,26 +200,25 @@ export function CardDetailModal({
                 <button
                   type="button"
                   onClick={enableGyro}
-                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ring-1 active:scale-90 ${
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ring-1 active:scale-90 ${
                     gyroActive
-                      ? 'bg-sky-400/20 text-sky-300 ring-sky-400/40'
-                      : 'bg-white/[0.06] text-slate-300 ring-white/10'
+                      ? 'bg-[#eab308]/20 text-[#eab308] ring-[#eab308]/45'
+                      : 'bg-[#242c27] text-[#c7cec9] ring-white/10'
                   }`}
-                  aria-label="Kipp-Effekt per Bewegungssensor"
-                  title="Kipp-Effekt"
+                  aria-label="Kipp-Effekt"
                 >
                   <Smartphone className="h-5 w-5" />
                 </button>
               )}
 
-              {stadium.isFCM && !isLocked && (
+              {canShowFCM3D && (
                 <button
                   type="button"
                   onClick={() => setShow3D((v) => !v)}
-                  className={`flex h-12 items-center justify-center gap-1.5 rounded-2xl px-3.5 text-[12px] font-bold ring-1 active:scale-90 ${
+                  className={`flex h-12 items-center justify-center gap-1.5 rounded-xl px-3.5 text-[12px] font-bold ring-1 active:scale-90 ${
                     show3D
-                      ? 'bg-sky-500 text-white ring-sky-300/60'
-                      : 'bg-white/[0.08] text-sky-200 ring-sky-400/30'
+                      ? 'bg-sky-500 text-white ring-sky-300'
+                      : 'bg-[#242c27] text-sky-200 ring-sky-400/35'
                   }`}
                 >
                   <Box className="h-4 w-4" />

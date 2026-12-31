@@ -5,6 +5,7 @@ import {
   type ArchivedSeasonCard,
   type BackupPayload,
   type CarRouteCacheEntry,
+  type CompetitionId,
   type DistanceMode,
   type HomeCity,
   type PhotoQuality,
@@ -35,6 +36,9 @@ export interface SaveVisitInput {
   id?: string;
   stadiumId: string;
   type: VisitType;
+  competition?: CompetitionId;
+  matchId?: number;
+  kickoffTime?: string;
   date: string;
   homeScore: number | null;
   awayScore: number | null;
@@ -58,7 +62,6 @@ interface AppContextValue {
   carRouteCache: Record<string, CarRouteCacheEntry>;
   activeTab: AppTab;
   setActiveTab: (tab: AppTab) => void;
-  // Derived metrics
   currentSeasonStats: SeasonStats;
   allTimeUniqueStadiumIds: Set<string>;
   allTimeVisitedCount: number;
@@ -69,7 +72,6 @@ interface AppContextValue {
   favoriteClub: Stadium | null;
   visitsByStadium: Map<string, VisitRecord[]>;
   carRoutesLoading: boolean;
-  // Actions
   updateSettings: (patch: Partial<AppSettings>) => Promise<void>;
   setFavoriteClub: (clubId: string | null) => Promise<void>;
   setHomeCity: (city: HomeCity | null) => Promise<void>;
@@ -84,10 +86,8 @@ interface AppContextValue {
   importBackup: (payload: BackupPayload) => Promise<void>;
   resetAllData: () => Promise<void>;
   getStorageUsage: () => Promise<StorageUsageInfo>;
-  // Season transition hook (automatically triggers when a future update bumps CURRENT_SEASON_ID)
   pendingSeasonTransition: SeasonTransitionPayload | null;
   completeSeasonTransition: () => Promise<void>;
-  // Global UI trigger
   showVisitsList: boolean;
   setShowVisitsList: (v: boolean) => void;
   showSettings: boolean;
@@ -125,7 +125,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }, 2600);
   }, []);
 
-  // Load persisted state from IndexedDB on mount
   useEffect(() => {
     let active = true;
     (async () => {
@@ -144,7 +143,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setVisits(loadedVisits);
         setCarRouteCache(cacheMap);
 
-        // Detect season rollover on future app updates (e.g. 2026/27 -> 2027/28)
         if (
           loadedSettings.onboardingDone &&
           loadedSettings.lastSeenSeason &&
@@ -183,48 +181,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const setFavoriteClub = useCallback(
-    async (clubId: string | null) => {
-      await updateSettings({ favoriteClubId: clubId });
-    },
-    [updateSettings]
-  );
+  const setFavoriteClub = useCallback(async (clubId: string | null) => {
+    await updateSettings({ favoriteClubId: clubId });
+  }, [updateSettings]);
 
-  const setHomeCity = useCallback(
-    async (city: HomeCity | null) => {
-      await updateSettings({ homeCity: city });
-    },
-    [updateSettings]
-  );
+  const setHomeCity = useCallback(async (city: HomeCity | null) => {
+    await updateSettings({ homeCity: city });
+  }, [updateSettings]);
 
-  const setDistanceMode = useCallback(
-    async (mode: DistanceMode) => {
-      await updateSettings({ distanceMode: mode });
-    },
-    [updateSettings]
-  );
+  const setDistanceMode = useCallback(async (mode: DistanceMode) => {
+    await updateSettings({ distanceMode: mode });
+  }, [updateSettings]);
 
-  const setPhotoQuality = useCallback(
-    async (q: PhotoQuality) => {
-      await updateSettings({ photoQuality: q });
-    },
-    [updateSettings]
-  );
+  const setPhotoQuality = useCallback(async (q: PhotoQuality) => {
+    await updateSettings({ photoQuality: q });
+  }, [updateSettings]);
 
-  const toggleWishlist = useCallback(
-    async (stadiumId: string) => {
-      setSettings((prev) => {
-        const exists = prev.wishlistIds.includes(stadiumId);
-        const wishlistIds = exists
-          ? prev.wishlistIds.filter((id) => id !== stadiumId)
-          : [...prev.wishlistIds, stadiumId];
-        const next = { ...prev, wishlistIds };
-        storageService.saveSettings(next).catch(() => {});
-        return next;
-      });
-    },
-    []
-  );
+  const toggleWishlist = useCallback(async (stadiumId: string) => {
+    setSettings((prev) => {
+      const exists = prev.wishlistIds.includes(stadiumId);
+      const wishlistIds = exists
+        ? prev.wishlistIds.filter((id) => id !== stadiumId)
+        : [...prev.wishlistIds, stadiumId];
+      const next = { ...prev, wishlistIds };
+      storageService.saveSettings(next).catch(() => {});
+      return next;
+    });
+  }, []);
 
   const refreshCarRoutes = useCallback(
     async (force = false) => {
@@ -235,8 +218,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       const missing = stadiumIds.filter((id) => {
         if (force) return true;
-        const key = makeRouteKey(home, id);
-        return !carRouteCache[key];
+        return !carRouteCache[makeRouteKey(home, id)];
       });
       if (!missing.length) return;
 
@@ -263,7 +245,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [settings.homeCity, visits, carRouteCache]
   );
 
-  // Automatically fetch missing shortest car routes when user picks 'car' mode
   useEffect(() => {
     if (!loaded || settings.distanceMode !== 'car' || !settings.homeCity) return;
     void refreshCarRoutes(false);
@@ -279,7 +260,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const now = new Date().toISOString();
       const visitId = input.id ?? createId();
 
-      // Fix visitId on new photos
       const preparedPhotos: PhotoRecord[] = input.newPhotos.map((p) => ({
         ...p,
         visitId,
@@ -296,6 +276,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         id: visitId,
         stadiumId: input.stadiumId,
         type: input.type,
+        competition: input.competition,
+        matchId: input.matchId,
+        kickoffTime: input.kickoffTime,
         date: input.date,
         homeScore: input.homeScore,
         awayScore: input.awayScore,
@@ -319,7 +302,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         );
       });
 
-      // If stadium was on wishlist and just visited, gently remove from wishlist
       if (isFirstVisitToStadium && settings.wishlistIds.includes(input.stadiumId)) {
         await updateSettings({
           wishlistIds: settings.wishlistIds.filter((id) => id !== input.stadiumId),
@@ -393,7 +375,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setPendingSeasonTransition(null);
   }, [pendingSeasonTransition]);
 
-  // Memoized derived stats
   const visitsByStadium = useMemo(() => {
     const map = new Map<string, VisitRecord[]>();
     for (const v of visits) {

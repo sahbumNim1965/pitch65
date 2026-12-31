@@ -3,13 +3,15 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { registerSW } from 'virtual:pwa-register';
 import { AppProvider, useApp } from './context/AppContext';
 import { STADIUM_BY_ID } from './data/stadiums';
-import type { Stadium, VisitRecord, VisitType } from './types';
+import type { OpenLigaMatch, Stadium, VisitRecord, VisitType } from './types';
 import { getCardTier } from './utils/format';
 
 import { Onboarding } from './components/Onboarding';
 import { BottomNav } from './components/BottomNav';
 import { QuickAddSheet } from './components/QuickAddSheet';
 import { VisitEntryModal } from './components/VisitEntryModal';
+import { MatchSearchModal } from './components/MatchSearchModal';
+import { ClubScheduleModal } from './components/ClubScheduleModal';
 import { CardDetailModal } from './components/CardDetailModal';
 import { PackOpeningModal } from './components/PackOpeningModal';
 import { ClubPickerModal } from './components/ClubPickerModal';
@@ -27,6 +29,8 @@ function AppShell() {
   const {
     loaded,
     settings,
+    visits,
+    favoriteClub,
     activeTab,
     setActiveTab,
     visitsByStadium,
@@ -45,16 +49,18 @@ function AppShell() {
   } = useApp();
 
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [matchSearchOpen, setMatchSearchOpen] = useState(false);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
   const [visitModalOpen, setVisitModalOpen] = useState(false);
   const [visitInitialType, setVisitInitialType] = useState<VisitType>('general');
   const [visitInitialStadiumId, setVisitInitialStadiumId] = useState<string | null>(null);
+  const [prefillMatch, setPrefillMatch] = useState<OpenLigaMatch | null>(null);
   const [editingVisit, setEditingVisit] = useState<VisitRecord | null>(null);
 
   const [openCardStadium, setOpenCardStadium] = useState<Stadium | null>(null);
   const [packRevealStadium, setPackRevealStadium] = useState<Stadium | null>(null);
   const [mapFilterOverride, setMapFilterOverride] = useState<MapFilter | null>(null);
 
-  // PWA Service Worker update prompt
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [updateSWFn, setUpdateSWFn] = useState<((reloadPage?: boolean) => Promise<void>) | null>(null);
 
@@ -70,12 +76,9 @@ function AppShell() {
   if (!loaded) {
     return (
       <div className="app-bg flex h-full w-full items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-12 w-12 animate-pulse rounded-2xl bg-emerald-400/20 ring-1 ring-emerald-300/30" />
-          <p className="text-[13px] font-semibold tracking-widest text-slate-400 uppercase">
-            Pitch65
-          </p>
-        </div>
+        <p className="font-display text-[22px] font-black tracking-[0.22em] text-[#eab308] uppercase">
+          Pitch65
+        </p>
       </div>
     );
   }
@@ -91,13 +94,24 @@ function AppShell() {
 
   const openNewVisit = (type: VisitType, stadiumId: string | null = null) => {
     setEditingVisit(null);
+    setPrefillMatch(null);
     setVisitInitialType(type);
     setVisitInitialStadiumId(stadiumId);
     setVisitModalOpen(true);
   };
 
+  const openVisitFromMatch = (match: OpenLigaMatch) => {
+    setEditingVisit(null);
+    setPrefillMatch(match);
+    setVisitInitialStadiumId(match.mappedHomeStadiumId);
+    setMatchSearchOpen(false);
+    setScheduleOpen(false);
+    setVisitModalOpen(true);
+  };
+
   const openEditVisit = (visit: VisitRecord) => {
     setEditingVisit(visit);
+    setPrefillMatch(null);
     setVisitInitialType(visit.type);
     setVisitInitialStadiumId(visit.stadiumId);
     setVisitModalOpen(true);
@@ -115,10 +129,10 @@ function AppShell() {
   const cardFirstDate = cardVisits.length
     ? [...cardVisits].sort((a, b) => a.date.localeCompare(b.date))[0]?.date
     : undefined;
+  const loggedMatchIds = new Set(visits.map((v) => v.matchId).filter((x): x is number => x !== undefined));
 
   return (
     <div className="app-bg relative h-full w-full overflow-hidden">
-      {/* Main Active Tab Container */}
       <main
         className={`h-full w-full ${
           activeTab === 'map' ? 'overflow-hidden' : 'scroll-touch overflow-y-auto'
@@ -137,6 +151,8 @@ function AppShell() {
               <HomeView
                 onOpenNewVisit={() => openNewVisit('general')}
                 onEditVisit={openEditVisit}
+                onOpenSchedule={() => setScheduleOpen(true)}
+                onLogMatch={openVisitFromMatch}
               />
             )}
             {activeTab === 'map' && (
@@ -154,24 +170,28 @@ function AppShell() {
         </AnimatePresence>
       </main>
 
-      {/* Floating Bottom Glass Navigation */}
       <BottomNav
         activeTab={activeTab}
         onChangeTab={setActiveTab}
         onOpenQuickAdd={() => setQuickAddOpen(true)}
       />
 
-      {/* Quick (+) Menu Sheet */}
       <QuickAddSheet
         open={quickAddOpen}
+        hasFavoriteClub={Boolean(favoriteClub)}
+        favoriteClubShort={favoriteClub?.clubShort}
         onClose={() => setQuickAddOpen(false)}
+        onPickMatchSearch={() => {
+          setQuickAddOpen(false);
+          setMatchSearchOpen(true);
+        }}
+        onPickMyClub={() => {
+          setQuickAddOpen(false);
+          openNewVisit('away');
+        }}
         onPickGeneralVisit={() => {
           setQuickAddOpen(false);
           openNewVisit('general');
-        }}
-        onPickAwayTrip={() => {
-          setQuickAddOpen(false);
-          openNewVisit('away');
         }}
         onPickWishlist={() => {
           setQuickAddOpen(false);
@@ -181,27 +201,39 @@ function AppShell() {
         }}
       />
 
-      {/* Visit Add / Edit Modal */}
+      <MatchSearchModal
+        open={matchSearchOpen}
+        favoriteClubId={settings.favoriteClubId}
+        onClose={() => setMatchSearchOpen(false)}
+        onSelectMatch={openVisitFromMatch}
+      />
+
+      <ClubScheduleModal
+        open={scheduleOpen}
+        club={favoriteClub}
+        loggedMatchIds={loggedMatchIds}
+        onClose={() => setScheduleOpen(false)}
+        onLogMatch={openVisitFromMatch}
+      />
+
       <VisitEntryModal
         open={visitModalOpen}
         initialType={visitInitialType}
         initialStadiumId={visitInitialStadiumId}
+        prefillMatch={prefillMatch}
         editingVisit={editingVisit}
         onClose={() => setVisitModalOpen(false)}
         onSaved={handleSavedVisit}
       />
 
-      {/* Full chronological entries overlay */}
       <VisitsListView
         open={showVisitsList}
         onClose={() => setShowVisitsList(false)}
         onEditVisit={openEditVisit}
       />
 
-      {/* Settings overlay */}
       <SettingsView open={showSettings} onClose={() => setShowSettings(false)} />
 
-      {/* Global Club Picker (accessible from Home badge, Settings) */}
       <ClubPickerModal
         open={showClubPicker}
         selectedClubId={settings.favoriteClubId}
@@ -213,18 +245,17 @@ function AppShell() {
         onClose={() => setShowClubPicker(false)}
       />
 
-      {/* Interactive Card Detail Viewer (with Gyro + WhatsApp PNG Share) */}
       <CardDetailModal
         stadium={openCardStadium}
         tier={cardTier}
         visitCount={cardVisits.length}
         firstVisitDate={cardFirstDate}
+        isFavoriteClub={Boolean(openCardStadium && openCardStadium.id === settings.favoriteClubId)}
         gyroEnabled={settings.gyroEnabled}
         onClose={() => setOpenCardStadium(null)}
         onToast={showToast}
       />
 
-      {/* Dramatic Pack Opening Reveal on first visit */}
       <PackOpeningModal
         stadium={packRevealStadium}
         onClose={() => {
@@ -233,13 +264,11 @@ function AppShell() {
         }}
       />
 
-      {/* Automatic Season Rollover Transition (for future season updates like 2027/28) */}
       <SeasonArchiveModal
         transition={pendingSeasonTransition}
         onComplete={completeSeasonTransition}
       />
 
-      {/* PWA Update Toast */}
       <UpdateToast
         visible={updateAvailable}
         onUpdate={() => {
@@ -263,9 +292,9 @@ function ToastBanner({ message }: { message: string | null }) {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 12, scale: 0.94 }}
           className="pointer-events-none fixed inset-x-0 z-[80] flex justify-center px-4"
-          style={{ bottom: 'calc(max(env(safe-area-inset-bottom, 0px), 12px) + 84px)' }}
+          style={{ bottom: 'calc(max(env(safe-area-inset-bottom, 0px), 12px) + 86px)' }}
         >
-          <span className="glass-pill rounded-full px-4 py-2 text-[12.5px] font-semibold text-white">
+          <span className="stadium-bar rounded-full px-4 py-2 text-[12.5px] font-bold text-[#f2efe9]">
             {message}
           </span>
         </motion.div>

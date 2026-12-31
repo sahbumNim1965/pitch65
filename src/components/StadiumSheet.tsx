@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import {
   Box,
   Bus,
+  Calendar,
   ChevronLeft,
   ChevronRight,
   Edit3,
+  Home,
   MapPin,
   Plus,
   Sparkles,
@@ -13,16 +15,20 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import type { PhotoRecord, Stadium, VisitRecord } from '../types';
+import type { OpenLigaMatch, PhotoRecord, Stadium, VisitRecord } from '../types';
 import { useApp } from '../context/AppContext';
 import { getDistanceToStadium } from '../services/distanceService';
+import { fetchNextHomeMatchForStadium } from '../services/openLigaService';
 import {
   formatDateDE,
+  formatDateWeekdayShort,
   formatKm,
   formatNumber,
   formatScore,
   getCardTier,
+  getCompetitionLabel,
   getMatchOutcomeColor,
+  getVisitTypeLabel,
 } from '../utils/format';
 import { FCMStadium3D } from './FCMStadium3D';
 
@@ -53,14 +59,35 @@ export function StadiumSheet({
   const [visitIndex, setVisitIndex] = useState(0);
   const [photos, setPhotos] = useState<PhotoRecord[]>([]);
   const [show3D, setShow3D] = useState(false);
+  const [nextHomeMatch, setNextHomeMatch] = useState<OpenLigaMatch | null>(null);
 
   const stadiumVisits = stadium ? visitsByStadium.get(stadium.id) ?? [] : [];
   const activeVisit = stadiumVisits[visitIndex] ?? stadiumVisits[0];
+  const isWishlisted = stadium ? settings.wishlistIds.includes(stadium.id) : false;
+  const isFavorite = stadium ? settings.favoriteClubId === stadium.id : false;
+
+  // 3D Avnet Arena ONLY unlocked for FCM fans after at least 1 visit!
+  const canShowFCM3D = Boolean(stadium?.isFCM && isFavorite && stadiumVisits.length > 0);
 
   useEffect(() => {
     setVisitIndex(0);
     setShow3D(false);
+    setNextHomeMatch(null);
   }, [stadium?.id]);
+
+  // Fetch upcoming home match suggestion from OpenLigaDB for wishlist stadiums
+  useEffect(() => {
+    if (!stadium || !isWishlisted) return;
+    let alive = true;
+    fetchNextHomeMatchForStadium(stadium)
+      .then((m) => {
+        if (alive) setNextHomeMatch(m);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [stadium?.id, isWishlisted]);
 
   useEffect(() => {
     if (!activeVisit?.photoIds?.length) {
@@ -76,8 +103,6 @@ export function StadiumSheet({
     };
   }, [activeVisit, getPhotosForIds]);
 
-  const isWishlisted = stadium ? settings.wishlistIds.includes(stadium.id) : false;
-  const isFavorite = stadium ? settings.favoriteClubId === stadium.id : false;
   const distInfo = stadium
     ? getDistanceToStadium(settings.homeCity, stadium, settings.distanceMode, carRouteCache)
     : null;
@@ -91,7 +116,7 @@ export function StadiumSheet({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/62 backdrop-blur-[2px]"
         >
           <motion.div
             initial={{ y: '100%' }}
@@ -105,7 +130,7 @@ export function StadiumSheet({
               if (info.offset.y > 110) onClose();
             }}
             onClick={(e) => e.stopPropagation()}
-            className="glass-panel pb-safe-sheet flex max-h-[82vh] w-full max-w-[460px] flex-col rounded-t-[32px] pt-3"
+            className="stadium-card sheet-max-h pb-safe-sheet flex w-full max-w-[460px] flex-col rounded-t-[26px] pt-3"
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25" />
 
@@ -114,7 +139,7 @@ export function StadiumSheet({
               <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
                   <span
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-[12px] font-black ring-1 ring-white/20"
+                    className="font-display flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-[15px] font-black ring-1 ring-white/20"
                     style={{
                       background: `linear-gradient(135deg, ${stadium.colors[0]}, ${stadium.colors[1]})`,
                       color: stadium.accentText ?? '#ffffff',
@@ -123,15 +148,13 @@ export function StadiumSheet({
                     {stadium.clubShort}
                   </span>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <h3 className="truncate text-[18px] font-extrabold text-white">
-                        {stadium.name}
-                      </h3>
-                    </div>
-                    <p className="truncate text-[12.5px] text-slate-300">
+                    <h3 className="font-display truncate text-[22px] leading-none font-black text-[#f2efe9] uppercase">
+                      {stadium.name}
+                    </h3>
+                    <p className="mt-1 truncate text-[12.5px] text-[#c7cec9]">
                       {stadium.club} · {stadium.league}. Liga
                     </p>
-                    <p className="mt-0.5 text-[11px] text-slate-400">
+                    <p className="mt-0.5 text-[11px] text-[#9aa39d]">
                       {stadium.city} · {formatNumber(stadium.capacity)} Plätze
                       {distInfo ? ` · ${distInfo.isEstimated ? 'ca. ' : ''}${formatKm(distInfo.km)}` : ''}
                       {isFavorite ? ' · Heim' : ''}
@@ -142,9 +165,9 @@ export function StadiumSheet({
                   type="button"
                   onClick={onClose}
                   aria-label="Schließen"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-slate-300"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#242c27] text-[#f2efe9] ring-1 ring-white/10 active:scale-90"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-5 w-5" />
                 </button>
               </div>
 
@@ -153,7 +176,7 @@ export function StadiumSheet({
                 <button
                   type="button"
                   onClick={() => onAddVisit(stadium.id)}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-sky-400 py-2.5 text-[13px] font-bold text-[#05120e] active:scale-95"
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#22a055] py-2.5 text-[13px] font-bold text-[#f2efe9] active:scale-95"
                 >
                   <Plus className="h-4 w-4" /> Besuch eintragen
                 </button>
@@ -161,13 +184,12 @@ export function StadiumSheet({
                 <button
                   type="button"
                   onClick={() => toggleWishlist(stadium.id)}
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ring-1 active:scale-90 ${
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 active:scale-90 ${
                     isWishlisted
-                      ? 'bg-amber-400/20 text-amber-300 ring-amber-300/45'
-                      : 'bg-white/[0.06] text-slate-300 ring-white/10'
+                      ? 'bg-[#eab308]/20 text-[#eab308] ring-[#eab308]/50'
+                      : 'bg-[#f2efe9]/[0.06] text-[#c7cec9] ring-white/10'
                   }`}
                   aria-label="Wunschliste"
-                  title="Wunschliste"
                 >
                   <Star className={`h-4.5 w-4.5 ${isWishlisted ? 'fill-current' : ''}`} />
                 </button>
@@ -175,22 +197,21 @@ export function StadiumSheet({
                 <button
                   type="button"
                   onClick={() => onOpenCard(stadium)}
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ring-1 active:scale-90 ${
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 active:scale-90 ${
                     tier === 'fcm-legend'
                       ? 'bg-sky-500/25 text-sky-200 ring-sky-300/50'
-                      : 'bg-white/[0.06] text-slate-200 ring-white/10'
+                      : 'bg-[#f2efe9]/[0.06] text-[#f2efe9] ring-white/10'
                   }`}
                   aria-label="Sammelkarte öffnen"
-                  title="Sammelkarte"
                 >
                   <Sparkles className="h-4.5 w-4.5" />
                 </button>
 
-                {stadium.isFCM && stadiumVisits.length > 0 && (
+                {canShowFCM3D && (
                   <button
                     type="button"
                     onClick={() => setShow3D((v) => !v)}
-                    className={`flex h-10 items-center gap-1 rounded-2xl px-2.5 text-[11px] font-bold ring-1 active:scale-90 ${
+                    className={`flex h-10 items-center gap-1 rounded-xl px-2.5 text-[11px] font-bold ring-1 active:scale-90 ${
                       show3D
                         ? 'bg-sky-500 text-white ring-sky-300'
                         : 'bg-sky-500/18 text-sky-200 ring-sky-300/35'
@@ -201,31 +222,46 @@ export function StadiumSheet({
                 )}
               </div>
 
-              {/* Interactive 3D Avnet Arena view for FCM (unlocked after first visit) */}
-              {stadium.isFCM && stadiumVisits.length > 0 && show3D && (
-                <div className="mt-4 overflow-hidden rounded-2xl bg-[#071326] p-3 ring-1 ring-sky-400/25">
-                  <FCMStadium3D size={210} interactive autoRotate />
-                  <p className="mt-1 text-center text-[11px] text-sky-200/75">
-                    Wischen, um die Avnet Arena zu drehen
+              {/* Next Home Match suggestion for wishlist stadiums */}
+              {isWishlisted && nextHomeMatch && (
+                <div className="mt-3 flex items-center gap-2.5 rounded-xl bg-[#eab308]/12 px-3 py-2.5 ring-1 ring-[#eab308]/35">
+                  <Calendar className="h-4 w-4 shrink-0 text-[#eab308]" />
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold tracking-wider text-[#eab308] uppercase">
+                      Nächstes Heimspiel (Tipp)
+                    </p>
+                    <p className="truncate text-[12.5px] font-bold text-[#f2efe9]">
+                      {formatDateWeekdayShort(nextHomeMatch.date)}
+                      {nextHomeMatch.time ? ` · ${nextHomeMatch.time}` : ''} · vs.{' '}
+                      {nextHomeMatch.awayTeamName}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Interactive realistic 3D Avnet Arena (strictly FCM favorite + visited) */}
+              {canShowFCM3D && show3D && (
+                <div className="mt-4 overflow-hidden rounded-2xl bg-[#0b131e] p-3 ring-1 ring-sky-400/25">
+                  <FCMStadium3D size={230} interactive autoRotate />
+                  <p className="mt-1 text-center text-[11px] text-sky-200/80">
+                    Ziehen zum Drehen & Kippen der Avnet Arena
                   </p>
                 </div>
               )}
 
-              {/* Visits section */}
+              {/* Visits */}
               <div className="mt-4 pb-2">
                 {stadiumVisits.length === 0 ? (
-                  <div className="rounded-2xl bg-white/[0.04] p-4 text-center ring-1 ring-white/[0.06]">
-                    <p className="text-[13px] font-semibold text-slate-200">
+                  <div className="rounded-xl bg-[#f2efe9]/[0.04] p-4 text-center ring-1 ring-white/[0.06]">
+                    <p className="text-[13px] font-semibold text-[#f2efe9]">
                       Hier warst du noch nicht
                     </p>
-                    <p className="mt-1 text-[11.5px] text-slate-400">
-                      {stadium.fact}
-                    </p>
+                    <p className="mt-1 text-[11.5px] text-[#9aa39d]">{stadium.fact}</p>
                   </div>
                 ) : (
                   <div>
                     <div className="mb-2 flex items-center justify-between">
-                      <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                      <p className="text-[11px] font-bold tracking-wider text-[#9aa39d] uppercase">
                         Deine Besuche ({stadiumVisits.length})
                       </p>
                       {stadiumVisits.length > 1 && (
@@ -234,11 +270,11 @@ export function StadiumSheet({
                             type="button"
                             disabled={visitIndex <= 0}
                             onClick={() => setVisitIndex((i) => Math.max(0, i - 1))}
-                            className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.07] text-white disabled:opacity-30"
+                            className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.08] text-white disabled:opacity-30"
                           >
                             <ChevronLeft className="h-4 w-4" />
                           </button>
-                          <span className="tabular px-1.5 text-[11px] font-semibold text-slate-300">
+                          <span className="tabular px-1.5 text-[11px] font-semibold text-[#c7cec9]">
                             {visitIndex + 1} / {stadiumVisits.length}
                           </span>
                           <button
@@ -247,7 +283,7 @@ export function StadiumSheet({
                             onClick={() =>
                               setVisitIndex((i) => Math.min(stadiumVisits.length - 1, i + 1))
                             }
-                            className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.07] text-white disabled:opacity-30"
+                            className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.08] text-white disabled:opacity-30"
                           >
                             <ChevronRight className="h-4 w-4" />
                           </button>
@@ -260,36 +296,45 @@ export function StadiumSheet({
                         key={activeVisit.id}
                         initial={{ opacity: 0.4, x: 12 }}
                         animate={{ opacity: 1, x: 0 }}
-                        className="rounded-2xl bg-white/[0.05] p-3.5 ring-1 ring-white/[0.08]"
+                        className="rounded-xl bg-[#f2efe9]/[0.05] p-3.5 ring-1 ring-white/[0.08]"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <span
-                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
+                              className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
                                 activeVisit.type === 'away'
-                                  ? 'bg-sky-400/18 text-sky-300'
-                                  : 'bg-emerald-400/18 text-emerald-300'
+                                  ? 'bg-[#eab308]/20 text-[#fde047]'
+                                  : activeVisit.type === 'home'
+                                  ? 'bg-[#22a055]/25 text-[#4ade80]'
+                                  : 'bg-[#f2efe9]/12 text-[#f2efe9]'
                               }`}
                             >
                               {activeVisit.type === 'away' ? (
                                 <Bus className="h-3 w-3" />
+                              ) : activeVisit.type === 'home' ? (
+                                <Home className="h-3 w-3" />
                               ) : (
                                 <MapPin className="h-3 w-3" />
                               )}
-                              {activeVisit.type === 'away' ? 'Auswärtsfahrt' : 'Besuch'}
+                              {getVisitTypeLabel(activeVisit.type)}
                             </span>
-                            <span className="tabular text-[12px] font-semibold text-slate-300">
+                            {activeVisit.competition && activeVisit.competition !== 'other' && (
+                              <span className="rounded bg-black/40 px-2 py-0.5 text-[10px] font-bold text-[#c7cec9]">
+                                {getCompetitionLabel(activeVisit.competition)}
+                              </span>
+                            )}
+                            <span className="tabular text-[12px] font-semibold text-[#c7cec9]">
                               {formatDateDE(activeVisit.date)}
                             </span>
                           </div>
 
                           {formatScore(activeVisit) && (
-                            <span className="tabular inline-flex items-center gap-1.5 rounded-xl bg-black/45 px-2.5 py-1 text-[13px] font-black text-white ring-1 ring-white/10">
+                            <span className="font-display tabular inline-flex items-center gap-1.5 rounded-lg bg-black/45 px-2.5 py-0.5 text-[17px] font-black text-white ring-1 ring-white/10">
                               <span
                                 className="h-2 w-2 rounded-full"
                                 style={{
                                   backgroundColor:
-                                    getMatchOutcomeColor(activeVisit) ?? '#94a3b8',
+                                    getMatchOutcomeColor(activeVisit) ?? '#a8a29e',
                                 }}
                               />
                               {formatScore(activeVisit)}
@@ -298,7 +343,7 @@ export function StadiumSheet({
                         </div>
 
                         {activeVisit.opponent && (
-                          <p className="mt-2 text-[13px] font-bold text-white">
+                          <p className="mt-2 text-[13px] font-bold text-[#f2efe9]">
                             {activeVisit.opponent}
                           </p>
                         )}
@@ -308,7 +353,7 @@ export function StadiumSheet({
                             {activeVisit.tags.map((t) => (
                               <span
                                 key={t}
-                                className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-semibold text-slate-300"
+                                className="rounded bg-white/[0.06] px-2 py-0.5 text-[10px] font-semibold text-[#c7cec9]"
                               >
                                 {t}
                               </span>
@@ -317,7 +362,7 @@ export function StadiumSheet({
                         )}
 
                         {activeVisit.notes && (
-                          <p className="mt-2 text-[12.5px] leading-relaxed text-slate-300">
+                          <p className="mt-2 text-[12.5px] leading-relaxed text-[#c7cec9]">
                             {activeVisit.notes}
                           </p>
                         )}
@@ -339,7 +384,7 @@ export function StadiumSheet({
                           <button
                             type="button"
                             onClick={() => onEditVisit(activeVisit)}
-                            className="inline-flex items-center gap-1 rounded-xl bg-white/[0.07] px-3 py-1.5 text-[11.5px] font-semibold text-slate-200"
+                            className="inline-flex items-center gap-1 rounded-lg bg-white/[0.08] px-3 py-1.5 text-[11.5px] font-semibold text-[#f2efe9]"
                           >
                             <Edit3 className="h-3.5 w-3.5" /> Bearbeiten
                           </button>
@@ -349,7 +394,7 @@ export function StadiumSheet({
                               deleteVisit(activeVisit.id);
                               setVisitIndex(0);
                             }}
-                            className="inline-flex items-center gap-1 rounded-xl bg-rose-500/12 px-3 py-1.5 text-[11.5px] font-semibold text-rose-300"
+                            className="inline-flex items-center gap-1 rounded-lg bg-rose-500/14 px-3 py-1.5 text-[11.5px] font-semibold text-rose-300"
                           >
                             <Trash2 className="h-3.5 w-3.5" /> Löschen
                           </button>

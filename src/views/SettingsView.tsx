@@ -102,11 +102,13 @@ export function SettingsView({ open, onClose }: SettingsViewProps) {
                 type="button"
                 onClick={onClose}
                 aria-label="Zurück"
-                className="glass-subtle flex h-9 w-9 items-center justify-center rounded-full text-white active:scale-90"
+                className="stadium-subtle flex h-10 w-10 items-center justify-center rounded-full text-[#f2efe9] active:scale-90"
               >
-                <ArrowLeft className="h-4.5 w-4.5" />
+                <ArrowLeft className="h-5 w-5" />
               </button>
-              <h2 className="text-[22px] font-black text-white">Einstellungen</h2>
+              <h2 className="font-display text-[28px] leading-none font-black text-[#f2efe9] uppercase">
+                Einstellungen
+              </h2>
             </header>
 
             <div className="scroll-touch pb-safe-sheet flex-1 overflow-y-auto">
@@ -374,8 +376,8 @@ export function SettingsView({ open, onClose }: SettingsViewProps) {
                   </div>
                 )}
 
-                <p className="mt-5 text-center text-[10.5px] font-semibold tracking-wider text-slate-600 uppercase">
-                  Pitch65 v1.0 · Saison 2026/27 · 100 % Lokal
+                <p className="mt-5 text-center text-[10.5px] font-semibold tracking-wider text-[#6f7872] uppercase">
+                  Pitch65 v2.0 · Saison 2026/27 · OpenLigaDB · Lokal
                 </p>
               </div>
             </div>

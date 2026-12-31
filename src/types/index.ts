@@ -1,6 +1,8 @@
 export type LeagueId = 1 | 2 | 3;
 
-export type VisitType = 'general' | 'away';
+export type CompetitionId = 'bl1' | 'bl2' | 'bl3' | 'dfb' | 'other';
+
+export type VisitType = 'home' | 'away' | 'general';
 
 export type DistanceMode = 'air' | 'car';
 
@@ -59,7 +61,7 @@ export interface ArchivedSeasonCard {
 export interface PhotoRecord {
   id: string;
   visitId: string;
-  dataUrl: string; // Compressed JPEG/WebP data URL
+  dataUrl: string;
   width: number;
   height: number;
   sizeBytes: number;
@@ -70,16 +72,52 @@ export interface VisitRecord {
   id: string;
   stadiumId: string;
   type: VisitType;
+  competition?: CompetitionId;
+  matchId?: number; // OpenLigaDB matchID when imported from API
+  kickoffTime?: string; // e.g. '20:30'
   date: string; // YYYY-MM-DD
   homeScore: number | null;
   awayScore: number | null;
-  opponent?: string; // Optional opponent name for clarity
+  opponent?: string;
   notes: string;
   tags: MatchTag[];
-  photoIds: string[]; // Ordered photo references in photos store
-  seasonId: string; // Computed from date or explicit
+  photoIds: string[];
+  seasonId: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface OpenLigaMatch {
+  matchId: number;
+  competition: Exclude<CompetitionId, 'other'>;
+  seasonYear: number;
+  dateTime: string; // ISO
+  date: string; // YYYY-MM-DD
+  time: string; // HH:mm
+  isFinished: boolean;
+  groupName: string;
+  homeTeamName: string;
+  homeTeamShort: string;
+  awayTeamName: string;
+  awayTeamShort: string;
+  homeScore: number | null;
+  awayScore: number | null;
+  mappedHomeStadiumId: string | null;
+  mappedAwayStadiumId: string | null;
+}
+
+export interface LeagueTableRow {
+  teamName: string;
+  shortName: string;
+  mappedStadiumId: string | null;
+  matches: number;
+  won: number;
+  draw: number;
+  lost: number;
+  goals: number;
+  opponentGoals: number;
+  goalDiff: number;
+  points: number;
 }
 
 export interface HomeCity {
@@ -90,13 +128,13 @@ export interface HomeCity {
 }
 
 export interface CarRouteCacheEntry {
-  key: string; // `${homeLat.toFixed(3)},${homeLng.toFixed(3)}->${stadiumId}`
+  key: string;
   distanceKm: number;
   updatedAt: string;
 }
 
 export interface AppSettings {
-  favoriteClubId: string | null; // stadium id or null for 'neutral'
+  favoriteClubId: string | null;
   homeCity: HomeCity | null;
   distanceMode: DistanceMode;
   photoQuality: PhotoQuality;
@@ -113,7 +151,7 @@ export interface WimpelDefinition {
   subtitle: string;
   description: string;
   category: 'start' | 'travel' | 'club' | 'special' | 'league';
-  colors: [string, string, string]; // [top/body, stripe/accent, trim]
+  colors: [string, string, string];
   iconName:
     | 'flag'
     | 'bus'
@@ -154,7 +192,7 @@ export interface BackupPayload {
   carRoutes: CarRouteCacheEntry[];
 }
 
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 export interface StorageUsageInfo {
   visitCount: number;

@@ -63,7 +63,7 @@ export function CityPickerModal({ open, selectedCity, onSelect, onClose }: CityP
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 z-[55] flex items-end justify-center bg-black/75 backdrop-blur-md"
+          className="fixed inset-0 z-[58] flex items-end justify-center bg-black/78 backdrop-blur-xs"
         >
           <motion.div
             initial={{ y: '100%' }}
@@ -71,13 +71,15 @@ export function CityPickerModal({ open, selectedCity, onSelect, onClose }: CityP
             exit={{ y: '100%' }}
             transition={{ type: 'spring', stiffness: 320, damping: 32 }}
             onClick={(e) => e.stopPropagation()}
-            className="glass-panel flex max-h-[84vh] w-full max-w-[460px] flex-col rounded-t-[32px] pt-3"
+            className="stadium-card sheet-max-h flex w-full max-w-[460px] flex-col rounded-t-[26px] pt-3"
           >
             <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-white/20" />
-            <div className="flex items-center justify-between px-5 pb-3">
+            <div className="flex shrink-0 items-center justify-between px-5 pb-3">
               <div>
-                <h3 className="text-[18px] font-extrabold text-white">Wohnort wählen</h3>
-                <p className="text-[11.5px] text-slate-400">
+                <h3 className="font-display text-[22px] leading-none font-black text-[#f2efe9] uppercase">
+                  Wohnort wählen
+                </h3>
+                <p className="mt-0.5 text-[11.5px] text-[#9aa39d]">
                   Nur lokal gespeichert · für deine km-Berechnung
                 </p>
               </div>
@@ -85,22 +87,22 @@ export function CityPickerModal({ open, selectedCity, onSelect, onClose }: CityP
                 type="button"
                 onClick={onClose}
                 aria-label="Schließen"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.08] text-slate-300"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#242c27] text-[#f2efe9] ring-1 ring-white/15 active:scale-90"
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" />
               </button>
             </div>
 
             <div className="px-5 pb-3">
-              <div className="flex items-center gap-2 rounded-2xl bg-white/[0.06] px-3.5 py-2.5 ring-1 ring-white/10">
-                <Search className="h-4 w-4 text-slate-400" />
+              <div className="flex items-center gap-2 rounded-xl bg-[#f2efe9]/[0.06] px-3.5 py-2.5 ring-1 ring-white/10">
+                <Search className="h-4 w-4 text-[#8c968f]" />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Stadt oder Ort eingeben…"
-                  className="w-full bg-transparent text-[14px] text-white outline-none placeholder:text-slate-500"
+                  className="w-full bg-transparent text-[14px] text-[#f2efe9] outline-none placeholder:text-[#6f7872]"
                 />
-                {searchingOnline && <Loader2 className="h-4 w-4 animate-spin text-emerald-300" />}
+                {searchingOnline && <Loader2 className="h-4 w-4 animate-spin text-[#eab308]" />}
               </div>
             </div>
 
@@ -112,7 +114,7 @@ export function CityPickerModal({ open, selectedCity, onSelect, onClose }: CityP
                     onSelect(null);
                     onClose();
                   }}
-                  className="mb-2 w-full rounded-2xl bg-white/[0.04] px-3.5 py-2.5 text-left text-[13px] font-semibold text-rose-300 ring-1 ring-white/[0.06]"
+                  className="mb-2 w-full rounded-xl bg-rose-500/10 px-3.5 py-2.5 text-left text-[13px] font-semibold text-rose-300 ring-1 ring-rose-400/25"
                 >
                   Wohnort entfernen
                 </button>
@@ -129,28 +131,23 @@ export function CityPickerModal({ open, selectedCity, onSelect, onClose }: CityP
                         onSelect(c);
                         onClose();
                       }}
-                      className={`flex w-full items-center justify-between rounded-2xl p-3 text-left ring-1 transition ${
+                      className={`flex w-full items-center justify-between rounded-xl p-3 text-left ring-1 transition ${
                         isSel
-                          ? 'bg-emerald-400/15 ring-emerald-400/40'
-                          : 'bg-white/[0.03] ring-white/[0.05] hover:bg-white/[0.06]'
+                          ? 'bg-[#22a055]/18 ring-[#22a055]/50'
+                          : 'bg-[#f2efe9]/[0.03] ring-white/[0.05]'
                       }`}
                     >
                       <div className="flex items-center gap-3">
-                        <MapPin className="h-4 w-4 shrink-0 text-emerald-300" />
+                        <MapPin className="h-4 w-4 shrink-0 text-[#eab308]" />
                         <div>
-                          <p className="text-[14px] font-bold text-white">{c.name}</p>
-                          {c.state && <p className="text-[11px] text-slate-400">{c.state}</p>}
+                          <p className="text-[14px] font-bold text-[#f2efe9]">{c.name}</p>
+                          {c.state && <p className="text-[11px] text-[#9aa39d]">{c.state}</p>}
                         </div>
                       </div>
-                      {isSel && <Check className="h-4.5 w-4.5 text-emerald-300" />}
+                      {isSel && <Check className="h-4.5 w-4.5 text-[#22a055]" />}
                     </button>
                   );
                 })}
-                {!combined.length && !searchingOnline && (
-                  <p className="py-8 text-center text-[13px] text-slate-400">
-                    Keinen Ort gefunden. Probiere eine andere Schreibweise (online werden auch kleine Orte gesucht).
-                  </p>
-                )}
               </div>
             </div>
           </motion.div>

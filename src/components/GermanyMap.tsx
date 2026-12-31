@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Home, LocateFixed, Star } from 'lucide-react';
+import { Home, LocateFixed, Minus, Plus, Star } from 'lucide-react';
 import {
   GERMANY_RIVERS,
   GERMANY_STATES,
@@ -17,7 +17,6 @@ interface GermanyMapProps {
   homeCity: HomeCity | null;
   selectedStadiumId?: string | null;
   onSelectStadium?: (stadium: Stadium) => void;
-  /** Compact non-interactive preview card used on Home screen */
   mini?: boolean;
 }
 
@@ -32,6 +31,9 @@ interface PinItem {
   visitCount: number;
 }
 
+const MIN_SCALE = 0.85;
+const MAX_SCALE = 4.2;
+
 export function GermanyMap({
   stadiums,
   visitsByStadium,
@@ -44,20 +46,140 @@ export function GermanyMap({
 }: GermanyMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ scale: 1, tx: 0, ty: 0 });
+  const viewRef = useRef(view);
+  viewRef.current = view;
+
+  // Track active touch/mouse pointers accurately (fixes jumping on 2->1 finger transition!)
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
-  const gestureRef = useRef<{
+  const pinchStateRef = useRef<{
+    baseScale: number;
+    baseTx: number;
+    baseTy: number;
+    startMidX: number;
+    startMidY: number;
     startDist: number;
-    startScale: number;
-    startTx: number;
-    startTy: number;
-    startCx: number;
-    startCy: number;
-    moved: boolean;
   } | null>(null);
+  const panStateRef = useRef<{
+    startX: number;
+    startY: number;
+    baseTx: number;
+    baseTy: number;
+  } | null>(null);
+  const lastTapRef = useRef<number>(0);
+
+  const clampView = (scale: number, tx: number, ty: number) => {
+    const s = Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
+    const el = containerRef.current;
+    const w = el?.clientWidth || 380;
+    const h = el?.clientHeight || 520;
+    const maxPanX = Math.max(80, ((s - 0.7) * w) / 2);
+    const maxPanY = Math.max(90, ((s - 0.7) * h) / 2);
+    return {
+      scale: s,
+      tx: Math.max(-maxPanX, Math.min(maxPanX, tx)),
+      ty: Math.max(-maxPanY, Math.min(maxPanY, ty)),
+    };
+  };
+
+  const reanchorGesture = () => {
+    const pts = Array.from(pointersRef.current.values());
+    const cur = viewRef.current;
+    if (pts.length >= 2) {
+      const dist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+      pinchStateRef.current = {
+        baseScale: cur.scale,
+        baseTx: cur.tx,
+        baseTy: cur.ty,
+        startMidX: (pts[0].x + pts[1].x) / 2,
+        startMidY: (pts[0].y + pts[1].y) / 2,
+        startDist: dist,
+      };
+      panStateRef.current = null;
+    } else if (pts.length === 1) {
+      pinchStateRef.current = null;
+      panStateRef.current = {
+        startX: pts[0].x,
+        startY: pts[0].y,
+        baseTx: cur.tx,
+        baseTy: cur.ty,
+      };
+    } else {
+      pinchStateRef.current = null;
+      panStateRef.current = null;
+    }
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (mini) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    reanchorGesture();
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (mini || !pointersRef.current.has(e.pointerId)) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const pts = Array.from(pointersRef.current.values());
+
+    if (pts.length >= 2 && pinchStateRef.current) {
+      const ps = pinchStateRef.current;
+      const dist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+      const midX = (pts[0].x + pts[1].x) / 2;
+      const midY = (pts[0].y + pts[1].y) / 2;
+      const nextScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, ps.baseScale * (dist / ps.startDist)));
+
+      // Zoom smoothly around the exact midpoint between both fingers
+      const rect = containerRef.current?.getBoundingClientRect();
+      const centerX = rect ? rect.left + rect.width / 2 : 0;
+      const centerY = rect ? rect.top + rect.height / 2 : 0;
+      const relMidX = ps.startMidX - centerX;
+      const relMidY = ps.startMidY - centerY;
+      const scaleRatio = nextScale / ps.baseScale;
+
+      const nextTx = relMidX - (relMidX - ps.baseTx) * scaleRatio + (midX - ps.startMidX);
+      const nextTy = relMidY - (relMidY - ps.baseTy) * scaleRatio + (midY - ps.startMidY);
+      setView(clampView(nextScale, nextTx, nextTy));
+    } else if (pts.length === 1 && panStateRef.current) {
+      const pan = panStateRef.current;
+      const nextTx = pan.baseTx + (pts[0].x - pan.startX);
+      const nextTy = pan.baseTy + (pts[0].y - pan.startY);
+      setView(clampView(viewRef.current.scale, nextTx, nextTy));
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    pointersRef.current.delete(e.pointerId);
+    // Double-tap shortcut to zoom in / reset
+    if (!mini && pointersRef.current.size === 0) {
+      const now = Date.now();
+      if (now - lastTapRef.current < 260 && e.target === containerRef.current) {
+        setView((prev) =>
+          prev.scale > 1.25 ? { scale: 1, tx: 0, ty: 0 } : clampView(2.1, prev.tx, prev.ty)
+        );
+      }
+      lastTapRef.current = now;
+    }
+    reanchorGesture();
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (mini) return;
+    e.preventDefault();
+    const factor = e.deltaY > 0 ? 0.88 : 1.14;
+    setView((prev) => clampView(prev.scale * factor, prev.tx, prev.ty));
+  };
+
+  const zoomStep = (multiplier: number) => {
+    setView((prev) => {
+      const nextScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, prev.scale * multiplier));
+      const ratio = nextScale / prev.scale;
+      return clampView(nextScale, prev.tx * ratio, prev.ty * ratio);
+    });
+  };
+
+  const resetView = () => setView({ scale: 1, tx: 0, ty: 0 });
 
   const pins: PinItem[] = useMemo(() => {
     const wishSet = new Set(wishlistIds);
-    // Group overlapping stadiums (e.g. same venue: Hannover/Havelse, Aspach/VfB II) with tiny visual offset
     const coordCount = new Map<string, number>();
 
     return stadiums.map((stadium) => {
@@ -82,89 +204,7 @@ export function GermanyMap({
     });
   }, [stadiums, visitsByStadium, favoriteClubId, wishlistIds]);
 
-  // Draw subtle travel arcs from home city to visited stadiums
   const homePoint = homeCity ? projectLatLng(homeCity.lat, homeCity.lng) : null;
-
-  const clampTranslate = (scale: number, tx: number, ty: number) => {
-    const maxPanX = (scale - 1) * 260 + 110;
-    const maxPanY = (scale - 1) * 340 + 130;
-    return {
-      tx: Math.max(-maxPanX, Math.min(maxPanX, tx)),
-      ty: Math.max(-maxPanY, Math.min(maxPanY, ty)),
-    };
-  };
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (mini) return;
-    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const pts = Array.from(pointersRef.current.values());
-    if (pts.length === 1) {
-      gestureRef.current = {
-        startDist: 0,
-        startScale: view.scale,
-        startTx: view.tx,
-        startTy: view.ty,
-        startCx: pts[0].x,
-        startCy: pts[0].y,
-        moved: false,
-      };
-    } else if (pts.length === 2) {
-      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-      gestureRef.current = {
-        startDist: dist,
-        startScale: view.scale,
-        startTx: view.tx,
-        startTy: view.ty,
-        startCx: (pts[0].x + pts[1].x) / 2,
-        startCy: (pts[0].y + pts[1].y) / 2,
-        moved: true,
-      };
-    }
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (mini || !pointersRef.current.has(e.pointerId) || !gestureRef.current) return;
-    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const pts = Array.from(pointersRef.current.values());
-    const g = gestureRef.current;
-
-    if (pts.length === 1) {
-      const dx = pts[0].x - g.startCx;
-      const dy = pts[0].y - g.startCy;
-      if (Math.hypot(dx, dy) > 4) g.moved = true;
-      const clamped = clampTranslate(g.startScale, g.startTx + dx, g.startTy + dy);
-      setView({ scale: g.startScale, tx: clamped.tx, ty: clamped.ty });
-    } else if (pts.length >= 2 && g.startDist > 0) {
-      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-      const nextScale = Math.max(0.85, Math.min(4.2, g.startScale * (dist / g.startDist)));
-      const cx = (pts[0].x + pts[1].x) / 2;
-      const cy = (pts[0].y + pts[1].y) / 2;
-      const clamped = clampTranslate(nextScale, g.startTx + (cx - g.startCx), g.startTy + (cy - g.startCy));
-      setView({ scale: nextScale, tx: clamped.tx, ty: clamped.ty });
-    }
-  };
-
-  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    pointersRef.current.delete(e.pointerId);
-    if (pointersRef.current.size === 0) {
-      gestureRef.current = null;
-    }
-  };
-
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (mini) return;
-    e.preventDefault();
-    const factor = e.deltaY > 0 ? 0.9 : 1.12;
-    setView((prev) => {
-      const scale = Math.max(0.85, Math.min(4.2, prev.scale * factor));
-      const clamped = clampTranslate(scale, prev.tx, prev.ty);
-      return { scale, tx: clamped.tx, ty: clamped.ty };
-    });
-  };
-
-  const resetView = () => setView({ scale: 1, tx: 0, ty: 0 });
-
-  // Inverse pin scale so markers stay crisp when zooming in!
   const pinScale = mini ? 1 : 1 / Math.pow(view.scale, 0.55);
 
   return (
@@ -179,11 +219,12 @@ export function GermanyMap({
         mini ? 'pointer-events-none' : 'touch-none'
       }`}
     >
-      {/* Transformed vector canvas */}
+      {/* No CSS transition during gestures -> zero lag or rubber-band jump! */}
       <div
-        className="flex h-full w-full items-center justify-center transition-transform duration-75 ease-out"
+        className="flex h-full w-full items-center justify-center will-change-transform"
         style={{
-          transform: `translate(${view.tx}px, ${view.ty}px) scale(${view.scale})`,
+          transform: `translate3d(${view.tx}px, ${view.ty}px, 0) scale(${view.scale})`,
+          transformOrigin: 'center center',
         }}
       >
         <svg
@@ -194,92 +235,72 @@ export function GermanyMap({
         >
           <defs>
             <linearGradient id="de-fill" x1="0" y1="0" x2="0.8" y2="1">
-              <stop offset="0%" stopColor="#121b2c" />
-              <stop offset="55%" stopColor="#0f1726" />
-              <stop offset="100%" stopColor="#0b111d" />
+              <stop offset="0%" stopColor="#1c241f" />
+              <stop offset="55%" stopColor="#161d19" />
+              <stop offset="100%" stopColor="#111714" />
             </linearGradient>
             <filter id="de-shadow" x="-15%" y="-15%" width="130%" height="130%">
-              <feDropShadow dx="0" dy="10" stdDeviation="14" floodColor="#000000" floodOpacity="0.65" />
-            </filter>
-            <filter id="pin-glow" x="-60%" y="-60%" width="220%" height="220%">
-              <feGaussianBlur stdDeviation="4" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
+              <feDropShadow dx="0" dy="10" stdDeviation="12" floodColor="#000000" floodOpacity="0.65" />
             </filter>
           </defs>
 
-          {/* Subtle latitude / longitude cartographic grid lines */}
-          <g opacity="0.16">
+          {/* Subtle cartographic lines */}
+          <g opacity="0.12">
             {[160, 300, 440].map((x) => (
-              <line key={`v-${x}`} x1={x} y1={0} x2={x} y2={MAP_HEIGHT} stroke="#64748b" strokeWidth="0.7" strokeDasharray="3 6" />
+              <line key={`v-${x}`} x1={x} y1={0} x2={x} y2={MAP_HEIGHT} stroke="#f2efe9" strokeWidth="0.7" strokeDasharray="3 7" />
             ))}
             {[180, 340, 500, 660].map((y) => (
-              <line key={`h-${y}`} x1={0} y1={y} x2={MAP_WIDTH} y2={y} stroke="#64748b" strokeWidth="0.7" strokeDasharray="3 6" />
+              <line key={`h-${y}`} x1={0} y1={y} x2={MAP_WIDTH} y2={y} stroke="#f2efe9" strokeWidth="0.7" strokeDasharray="3 7" />
             ))}
           </g>
 
-          {/* Germany silhouette + 16 Bundesländer (drawn architectural style) */}
+          {/* Germany 16 Bundesländer (warm architectural floodlight map) */}
           <g filter="url(#de-shadow)">
             {GERMANY_STATES.map((state) => (
               <path
                 key={state.name}
                 d={state.d}
                 fill="url(#de-fill)"
-                stroke="rgba(148,163,184,0.22)"
+                stroke="rgba(242,239,233,0.2)"
                 strokeWidth="1.2"
                 strokeLinejoin="round"
               />
             ))}
           </g>
 
-          {/* Outer contour highlight for crisp drawn look */}
-          <g pointerEvents="none" opacity="0.32">
-            {GERMANY_STATES.map((state) => (
-              <path
-                key={`ol-${state.name}`}
-                d={state.d}
-                fill="none"
-                stroke="#38bdf8"
-                strokeWidth="0.35"
-                strokeLinejoin="round"
-              />
-            ))}
-          </g>
-
-          {/* Subtle stylized rivers */}
+          {/* Subtle rivers in muted slate-blue */}
           <g pointerEvents="none" opacity="0.45">
             {GERMANY_RIVERS.map((river) => (
               <path
                 key={river.name}
                 d={river.d}
                 fill="none"
-                stroke="#38bdf8"
+                stroke="#6b93a8"
                 strokeWidth="1.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                strokeOpacity="0.42"
               />
             ))}
           </g>
 
-          {/* Travel connection arcs from home city to visited stadiums */}
+          {/* Travel connection arcs from home city */}
           {homePoint && (
             <g pointerEvents="none">
               {pins
                 .filter((p) => p.visited && Math.hypot(p.x - homePoint.x, p.y - homePoint.y) > 8)
                 .map((p) => {
                   const mx = (homePoint.x + p.x) / 2;
-                  const my = (homePoint.y + p.y) / 2 - Math.min(48, Math.hypot(p.x - homePoint.x, p.y - homePoint.y) * 0.16);
+                  const my =
+                    (homePoint.y + p.y) / 2 -
+                    Math.min(48, Math.hypot(p.x - homePoint.x, p.y - homePoint.y) * 0.16);
                   return (
                     <path
                       key={`arc-${p.stadium.id}`}
                       d={`M${homePoint.x},${homePoint.y} Q${mx},${my} ${p.x},${p.y}`}
                       fill="none"
-                      stroke={p.hasAway ? '#34d399' : '#38bdf8'}
+                      stroke={p.hasAway ? '#eab308' : '#22a055'}
                       strokeWidth={mini ? '1.3' : '1.4'}
-                      strokeOpacity={mini ? 0.5 : 0.38}
+                      strokeOpacity={mini ? 0.55 : 0.45}
                       strokeDasharray={p.hasAway ? '4 4' : undefined}
                     />
                   );
@@ -287,19 +308,19 @@ export function GermanyMap({
             </g>
           )}
 
-          {/* Home city tiny pulse dot */}
+          {/* Home city dot */}
           {homePoint && (
             <g transform={`translate(${homePoint.x}, ${homePoint.y})`} pointerEvents="none">
-              <circle r="7" fill="rgba(52,211,153,0.18)" />
-              <circle r="3" fill="#34d399" stroke="#07090e" strokeWidth="1" />
+              <circle r="6.5" fill="rgba(234,179,8,0.22)" />
+              <circle r="3" fill="#eab308" stroke="#0d110f" strokeWidth="1" />
             </g>
           )}
 
-          {/* Render regular stadium pins first, then visited, then favorite, then FCM 3D on top */}
+          {/* Stadium Pins */}
           {[...pins]
             .sort((a, b) => {
               const rank = (p: PinItem) =>
-                p.stadium.isFCM
+                p.stadium.isFCM && p.isFavorite && p.visited
                   ? 5
                   : p.stadium.id === selectedStadiumId
                   ? 4
@@ -316,10 +337,11 @@ export function GermanyMap({
               const [primary, secondary] = pin.stadium.colors;
               const isSelected = pin.stadium.id === selectedStadiumId;
 
-              // Custom miniature isometric 3D stadium icon for 1. FC Magdeburg
-              // ONLY shown after the user has logged at least one real visit there!
-              if (pin.stadium.isFCM && pin.visited) {
-                const s = (mini ? 0.85 : isSelected ? 1.25 : 1.05) * pinScale;
+              // 3D miniature Avnet Arena ONLY shown when:
+              // 1) FCM is the user's selected Lieblingsverein
+              // 2) User has logged at least 1 real visit in Magdeburg!
+              if (pin.stadium.isFCM && pin.isFavorite && pin.visited) {
+                const s = (mini ? 0.85 : isSelected ? 1.28 : 1.08) * pinScale;
                 return (
                   <g
                     key={pin.stadium.id}
@@ -331,59 +353,30 @@ export function GermanyMap({
                       onSelectStadium?.(pin.stadium);
                     }}
                   >
-                    {/* Glowing ring underneath */}
-                    <ellipse
-                      cx="0"
-                      cy="6"
-                      rx="26"
-                      ry="14"
-                      fill="rgba(0,112,209,0.28)"
-                      filter="url(#pin-glow)"
-                    />
-                    {pin.visited && (
-                      <ellipse
-                        cx="0"
-                        cy="6"
-                        rx="24"
-                        ry="13"
-                        fill="none"
-                        stroke="#7dd3fc"
-                        strokeWidth="1.6"
-                        strokeOpacity="0.9"
-                      />
-                    )}
-                    {/* Miniature isometric 3D Avnet Arena SVG (crisp at every zoom!) */}
-                    <g transform="translate(-22, -22)">
-                      {/* Base slab */}
-                      <polygon points="4,22 22,12 40,22 22,32" fill="#0b1629" stroke="#38bdf8" strokeWidth="1" />
-                      {/* Outer blue walls (left & right isometric faces) */}
-                      <polygon points="4,22 22,32 22,23 4,13" fill="#004691" stroke="#0c2a4d" strokeWidth="0.6" />
-                      <polygon points="22,32 40,22 40,13 22,23" fill="#0066cc" stroke="#0c2a4d" strokeWidth="0.6" />
-                      {/* White lower stripe */}
-                      <polygon points="4,22 22,32 22,29 4,19" fill="#e2e8f0" opacity="0.85" />
-                      <polygon points="22,32 40,22 40,19 22,29" fill="#f8fafc" opacity="0.9" />
-                      {/* Roof deck */}
-                      <polygon points="2,13 22,2 42,13 22,24" fill="#e2e8f0" stroke="#ffffff" strokeWidth="0.9" />
-                      {/* Blue inner fascia */}
-                      <polygon points="10,13 22,6.5 34,13 22,19.5" fill="#0052a5" />
-                      {/* Green pitch inside */}
-                      <polygon points="13,13 22,8.3 31,13 22,17.7" fill="#22a14a" />
-                      <line x1="17.5" y1="10.7" x2="26.5" y2="15.3" stroke="rgba(255,255,255,0.75)" strokeWidth="0.6" />
-                      {/* Floodlight dots */}
-                      <circle cx="4" cy="12" r="1.6" fill="#e0f2fe" />
-                      <circle cx="40" cy="12" r="1.6" fill="#e0f2fe" />
-                      <circle cx="22" cy="2" r="1.6" fill="#e0f2fe" />
+                    <ellipse cx="0" cy="8" rx="26" ry="13" fill="rgba(0,0,0,0.55)" />
+                    <ellipse cx="0" cy="6" rx="25" ry="13" fill="none" stroke="#7dd3fc" strokeWidth="1.5" strokeOpacity="0.85" />
+                    {/* Detailed isometric miniature Avnet Arena */}
+                    <g transform="translate(-24, -24)">
+                      <polygon points="4,24 24,13 44,24 24,35" fill="#1e272e" stroke="#64748b" strokeWidth="0.9" />
+                      <polygon points="4,24 24,35 24,25 4,14" fill="#003a75" stroke="#0c2a4d" strokeWidth="0.6" />
+                      <polygon points="24,35 44,24 44,14 24,25" fill="#0052a5" stroke="#0c2a4d" strokeWidth="0.6" />
+                      <polygon points="4,24 24,35 24,32 4,21" fill="#e2e8f0" />
+                      <polygon points="24,35 44,24 44,21 24,32" fill="#f8fafc" />
+                      <polygon points="2,14 24,2 46,14 24,26" fill="#e5e7eb" stroke="#f8fafc" strokeWidth="0.9" />
+                      <polygon points="10,14 24,6.5 38,14 24,21.5" fill="#004791" />
+                      <polygon points="14,14 24,8.6 34,14 24,19.4" fill="#1d8a43" />
+                      <line x1="19" y1="11.3" x2="29" y2="16.7" stroke="rgba(255,255,255,0.8)" strokeWidth="0.7" />
                     </g>
                     {!mini && (
                       <g transform="translate(0, 22)">
                         <rect
-                          x="-24"
+                          x="-18"
                           y="-7"
-                          width="48"
+                          width="36"
                           height="14"
-                          rx="7"
-                          fill="#004691"
-                          stroke="#7dd3fc"
+                          rx="4"
+                          fill="#004791"
+                          stroke="#f2efe9"
                           strokeWidth="1"
                         />
                         <text
@@ -392,9 +385,9 @@ export function GermanyMap({
                           fill="#ffffff"
                           fontSize="8.5"
                           fontWeight="800"
-                          letterSpacing="0.8"
+                          letterSpacing="1"
                         >
-                          FCM 3D
+                          FCM
                         </text>
                       </g>
                     )}
@@ -402,7 +395,16 @@ export function GermanyMap({
                 );
               }
 
-              const r = (isSelected ? 11.5 : pin.isFavorite ? 10.5 : pin.visited ? 8.8 : pin.isWishlisted ? 8.5 : 6.4) * pinScale;
+              const r =
+                (isSelected
+                  ? 11.5
+                  : pin.isFavorite
+                  ? 10.5
+                  : pin.visited
+                  ? 8.8
+                  : pin.isWishlisted
+                  ? 8.6
+                  : 6.4) * pinScale;
 
               return (
                 <g
@@ -415,90 +417,74 @@ export function GermanyMap({
                     onSelectStadium?.(pin.stadium);
                   }}
                 >
-                  {/* Wishlist pulse ring */}
                   {pin.isWishlisted && !pin.visited && (
                     <circle
                       r={r * 1.35}
                       fill="none"
-                      stroke="#fbbf24"
+                      stroke="#eab308"
                       strokeWidth="1.6"
                       className="wishlist-ring"
                     />
                   )}
 
-                  {/* Selected / favorite glow ring */}
-                  {(isSelected || pin.isFavorite) && (
-                    <circle
-                      r={r * 1.65}
-                      fill={isSelected ? '#34d399' : primary}
-                      opacity={isSelected ? 0.28 : 0.24}
-                      filter="url(#pin-glow)"
-                    />
-                  )}
-
-                  {/* Main stadium pin dot */}
                   <circle
                     r={r}
-                    fill={pin.visited || pin.isFavorite || isSelected ? primary : '#1e293b'}
+                    fill={pin.visited || pin.isFavorite || isSelected ? primary : '#1b221e'}
                     stroke={
                       isSelected
-                        ? '#34d399'
+                        ? '#eab308'
                         : pin.isWishlisted
-                        ? '#fbbf24'
+                        ? '#eab308'
                         : pin.visited
-                        ? '#ffffff'
+                        ? '#f2efe9'
                         : primary
                     }
                     strokeWidth={(isSelected ? 2.6 : pin.visited ? 1.9 : 1.7) * pinScale}
                   />
 
-                  {/* Secondary club color center dot */}
                   {!pin.isFavorite && !pin.isWishlisted && (
                     <circle
-                      r={r * 0.36}
+                      r={r * 0.34}
                       fill={pin.visited ? secondary : primary}
                       opacity={pin.visited ? 0.95 : 0.85}
                     />
                   )}
 
-                  {/* Favorite house marker */}
                   {pin.isFavorite && (
                     <foreignObject
-                      x={-r * 0.58}
-                      y={-r * 0.58}
-                      width={r * 1.16}
-                      height={r * 1.16}
+                      x={-r * 0.56}
+                      y={-r * 0.56}
+                      width={r * 1.12}
+                      height={r * 1.12}
                       className="pointer-events-none"
                     >
                       <div className="flex h-full w-full items-center justify-center">
-                        <Home className="h-full w-full text-white" strokeWidth={2.6} />
+                        <Home className="h-full w-full text-white" strokeWidth={2.5} />
                       </div>
                     </foreignObject>
                   )}
 
-                  {/* Wishlist star marker */}
                   {pin.isWishlisted && !pin.visited && !pin.isFavorite && (
                     <foreignObject
-                      x={-r * 0.58}
-                      y={-r * 0.58}
-                      width={r * 1.16}
-                      height={r * 1.16}
+                      x={-r * 0.56}
+                      y={-r * 0.56}
+                      width={r * 1.12}
+                      height={r * 1.12}
                       className="pointer-events-none"
                     >
                       <div className="flex h-full w-full items-center justify-center">
-                        <Star className="h-full w-full fill-amber-300 text-amber-300" />
+                        <Star className="h-full w-full fill-[#eab308] text-[#eab308]" />
                       </div>
                     </foreignObject>
                   )}
 
-                  {/* Label when zoomed in or selected */}
                   {!mini && (isSelected || view.scale >= 1.9) && (
                     <text
                       y={-r - 6 * pinScale}
                       textAnchor="middle"
-                      fill="#f8fafc"
+                      fill="#f2efe9"
                       fontSize={9.5 * pinScale}
-                      fontWeight="700"
+                      fontWeight="800"
                       style={{ textShadow: '0 2px 6px rgba(0,0,0,0.95)' }}
                     >
                       {pin.stadium.clubShort}
@@ -510,16 +496,39 @@ export function GermanyMap({
         </svg>
       </div>
 
-      {/* Reset zoom button (interactive mode only, shown when zoomed/panned) */}
-      {!mini && (view.scale !== 1 || view.tx !== 0 || view.ty !== 0) && (
-        <button
-          type="button"
-          onClick={resetView}
-          className="glass-pill absolute right-4 bottom-[106px] z-20 flex h-10 w-10 items-center justify-center rounded-full text-slate-200 active:scale-90"
-          aria-label="Karte zurücksetzen"
+      {/* Smooth one-hand zoom controls (+ / - / Reset) */}
+      {!mini && (
+        <div
+          className="absolute right-3.5 z-20 flex flex-col gap-1.5"
+          style={{ bottom: 'calc(max(env(safe-area-inset-bottom, 0px), 12px) + 84px)' }}
         >
-          <LocateFixed className="h-4.5 w-4.5" />
-        </button>
+          <button
+            type="button"
+            onClick={() => zoomStep(1.35)}
+            aria-label="Hineinzoomen"
+            className="stadium-bar flex h-9 w-9 items-center justify-center rounded-xl text-[#f2efe9] active:scale-90"
+          >
+            <Plus className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => zoomStep(0.74)}
+            aria-label="Herauszoomen"
+            className="stadium-bar flex h-9 w-9 items-center justify-center rounded-xl text-[#f2efe9] active:scale-90"
+          >
+            <Minus className="h-4 w-4" />
+          </button>
+          {(view.scale !== 1 || Math.abs(view.tx) > 2 || Math.abs(view.ty) > 2) && (
+            <button
+              type="button"
+              onClick={resetView}
+              aria-label="Karte zurücksetzen"
+              className="stadium-bar flex h-9 w-9 items-center justify-center rounded-xl text-[#eab308] active:scale-90"
+            >
+              <LocateFixed className="h-4 w-4" />
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

@@ -1,4 +1,4 @@
-import type { CardTier, Stadium, VisitRecord } from '../types';
+import type { CardTier, CompetitionId, Stadium, VisitRecord, VisitType } from '../types';
 
 export function formatNumber(n: number): string {
   return Math.round(n).toLocaleString('de-DE');
@@ -33,6 +33,18 @@ export function formatDateShort(dateStr: string): string {
   });
 }
 
+export function formatDateWeekdayShort(dateStr: string): string {
+  if (!dateStr) return '';
+  const parts = dateStr.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return dateStr;
+  const d = new Date(parts[0], parts[1] - 1, parts[2]);
+  return d.toLocaleDateString('de-DE', {
+    weekday: 'short',
+    day: '2-digit',
+    month: '2-digit',
+  });
+}
+
 export function formatScore(visit: VisitRecord): string | null {
   if (visit.homeScore === null || visit.awayScore === null) return null;
   return `${visit.homeScore} : ${visit.awayScore}`;
@@ -40,12 +52,39 @@ export function formatScore(visit: VisitRecord): string | null {
 
 export function getMatchOutcomeColor(visit: VisitRecord): string | null {
   if (visit.homeScore === null || visit.awayScore === null) return null;
-  if (visit.homeScore === visit.awayScore) return '#94a3b8';
-  // For away trips, the visiting side is the second number
+  if (visit.homeScore === visit.awayScore) return '#a8a29e';
   if (visit.type === 'away') {
-    return visit.awayScore > visit.homeScore ? '#34d399' : '#f87171';
+    return visit.awayScore > visit.homeScore ? '#22c55e' : '#ef4444';
   }
-  return visit.homeScore > visit.awayScore ? '#34d399' : '#f87171';
+  return visit.homeScore > visit.awayScore ? '#22c55e' : '#ef4444';
+}
+
+export function getVisitTypeLabel(type: VisitType): string {
+  switch (type) {
+    case 'home':
+      return 'Heimspiel';
+    case 'away':
+      return 'Auswärts';
+    default:
+      return 'Besuch';
+  }
+}
+
+export function getCompetitionLabel(comp?: CompetitionId): string {
+  switch (comp) {
+    case 'bl1':
+      return '1. Liga';
+    case 'bl2':
+      return '2. Liga';
+    case 'bl3':
+      return '3. Liga';
+    case 'dfb':
+      return 'DFB-Pokal';
+    case 'other':
+      return 'Sonstiges';
+    default:
+      return '';
+  }
 }
 
 export function getCardTier(stadium: Stadium, visitCount: number): CardTier {
@@ -62,13 +101,13 @@ export function getCardTierLabel(tier: CardTier): string {
     case 'locked':
       return 'Gesperrt';
     case 'club':
-      return 'Vereinsedition';
+      return 'Base Card';
     case 'foil-single':
       return 'Glitzer I';
     case 'foil-dual':
-      return 'Dual-Glitzer';
+      return 'Dual Foil';
     case 'prism':
-      return 'Prisma-Edition';
+      return 'Prism Star';
     case 'fcm-legend':
       return 'FCM Signature';
   }
@@ -95,9 +134,6 @@ export function createId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-/**
- * Returns readable dark or light text color on top of a hex background.
- */
 export function getContrastText(hex: string): string {
   const clean = hex.replace('#', '');
   if (clean.length !== 6) return '#ffffff';
