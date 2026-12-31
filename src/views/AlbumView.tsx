@@ -211,7 +211,7 @@ export function AlbumView({ onOpenCard }: AlbumViewProps) {
                       </>
                     ) : (
                       <span className="font-display text-[11px] font-bold text-[#555]">
-                        {stadium.league}L
+                        {stadium.league === 3 ? '3. Liga' : `${stadium.league}. BL`}
                       </span>
                     )}
                   </div>

@@ -12,6 +12,9 @@ interface CityPickerModalProps {
   onClose: () => void;
 }
 
+/**
+ * Fullscreen picker so the search input stays pinned at the TOP above the iOS keyboard!
+ */
 export function CityPickerModal({ open, selectedCity, onSelect, onClose }: CityPickerModalProps) {
   const [query, setQuery] = useState('');
   const [onlineResults, setOnlineResults] = useState<HomeCity[]>([]);
@@ -60,19 +63,11 @@ export function CityPickerModal({ open, selectedCity, onSelect, onClose }: CityP
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          onClick={onClose}
-          className="fixed inset-0 z-[58] flex items-end justify-center bg-black/82"
+          className="pt-safe fixed inset-0 z-[60] flex flex-col bg-black"
         >
-          <motion.div
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '100%' }}
-            transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-            onClick={(e) => e.stopPropagation()}
-            className="sheet-max-h flex w-full max-w-[480px] flex-col border-t border-[#2c2c2c] bg-[#0a0a0a]"
-          >
-            <div className="rule-b flex shrink-0 items-center justify-between px-4 py-3">
-              <h3 className="font-display text-[22px] font-black text-white uppercase">
+          <div className="mx-auto flex h-full w-full max-w-[480px] flex-col">
+            <div className="rule-b flex shrink-0 items-center justify-between px-4 pb-3">
+              <h3 className="font-display text-[24px] leading-none font-black text-white uppercase">
                 Wohnort
               </h3>
               <button
@@ -86,15 +81,20 @@ export function CityPickerModal({ open, selectedCity, onSelect, onClose }: CityP
             </div>
 
             <div className="rule-b shrink-0 px-4 py-2.5">
-              <div className="flex items-center gap-2 border border-[#333] bg-black px-3 py-2">
-                <Search className="h-4 w-4 text-[#777]" />
+              <div className="flex items-center gap-2 border border-[#333] bg-[#0a0a0a] px-3 py-2.5">
+                <Search className="h-4 w-4 shrink-0 text-[#777]" />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Stadt suchen"
-                  className="w-full bg-transparent text-[14px] text-white outline-none placeholder:text-[#555]"
+                  className="w-full bg-transparent text-[15px] text-white outline-none placeholder:text-[#555]"
                 />
                 {searchingOnline && <Loader2 className="h-4 w-4 animate-spin text-white" />}
+                {query && !searchingOnline && (
+                  <button type="button" onClick={() => setQuery('')} className="text-[#777]">
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
               </div>
             </div>
 
@@ -123,11 +123,11 @@ export function CityPickerModal({ open, selectedCity, onSelect, onClose }: CityP
                       onClose();
                     }}
                     className={`flex w-full items-center justify-between px-4 py-3 text-left active:bg-[#161616] ${
-                      isSel ? 'bg-[#161616]' : ''
+                      isSel ? 'bg-[#141414]' : ''
                     }`}
                   >
                     <div>
-                      <p className="text-[14px] font-bold text-white">{c.name}</p>
+                      <p className="text-[14.5px] font-bold text-white">{c.name}</p>
                       {c.state && <p className="text-[11px] text-[#777]">{c.state}</p>}
                     </div>
                     {isSel && <Check className="h-4.5 w-4.5 text-white" />}
@@ -135,7 +135,7 @@ export function CityPickerModal({ open, selectedCity, onSelect, onClose }: CityP
                 );
               })}
             </div>
-          </motion.div>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>

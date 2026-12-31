@@ -247,7 +247,7 @@ function AppShell() {
       <CardDetailModal
         stadium={openCardStadium}
         tier={cardTier}
-        visitCount={cardVisits.length}
+        visits={cardVisits}
         firstVisitDate={cardFirstDate}
         isFavoriteClub={Boolean(openCardStadium && openCardStadium.id === settings.favoriteClubId)}
         gyroEnabled={settings.gyroEnabled}

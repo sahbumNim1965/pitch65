@@ -140,19 +140,11 @@ export function MatchSearchModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          onClick={onClose}
-          className="fixed inset-0 z-[55] flex items-end justify-center bg-black/82"
+          className="pt-safe fixed inset-0 z-[58] flex flex-col bg-black"
         >
-          <motion.div
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '100%' }}
-            transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-            onClick={(e) => e.stopPropagation()}
-            className="sheet-max-h flex w-full max-w-[480px] flex-col border-t border-[#2c2c2c] bg-[#0a0a0a]"
-          >
+          <div className="mx-auto flex h-full w-full max-w-[480px] flex-col">
             {/* Header */}
-            <div className="rule-b flex shrink-0 items-center justify-between px-4 py-3">
+            <div className="rule-b flex shrink-0 items-center justify-between px-4 pb-3">
               <div>
                 <h3 className="font-display text-[22px] leading-none font-black tracking-wide text-white uppercase">
                   Spiel suchen
@@ -319,7 +311,7 @@ export function MatchSearchModal({
                 })
               )}
             </div>
-          </motion.div>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>

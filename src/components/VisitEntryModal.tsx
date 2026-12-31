@@ -348,7 +348,7 @@ export function VisitEntryModal({
                             </div>
                           </div>
                           <span className="font-display text-[11px] font-bold text-[#666]">
-                            {s.league}L
+                            {s.league === 3 ? '3. Liga' : `${s.league}. BL`}
                           </span>
                         </button>
                       ))}

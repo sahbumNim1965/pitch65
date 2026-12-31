@@ -15,9 +15,7 @@ interface SeasonHeroCardProps {
 }
 
 /**
- * Physical-style Purple Match-Attax Dynamic Hero Card!
- * Uses real scanned purple holographic foil texture (public/art/hero-card-art.jpg),
- * sharp cardstock border, giant diagonal background lettering & crisp stats.
+ * Purple Dynamic Hero Card — pure metallic purple foil texture (zero background text clutter!).
  */
 export function SeasonHeroCard({
   seasonId,
@@ -39,20 +37,13 @@ export function SeasonHeroCard({
       style={{ backgroundColor: archived ? '#e5c158' : '#d8b4fe' }}
     >
       <div className="relative overflow-hidden rounded-[1px] bg-[#1e0b3a] p-4">
-        {/* Real scanned purple metallic foil background */}
+        {/* Pure scanned purple metallic foil background (no background text!) */}
         <img
           src="./art/hero-card-art.jpg"
           alt=""
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover"
         />
-
-        {/* Giant diagonal Hero typography bleeding behind stats */}
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
-          <span className="font-display -rotate-[14deg] text-[72px] leading-none font-black tracking-[0.06em] whitespace-nowrap text-white/[0.14] uppercase">
-            HERO {seasonId}
-          </span>
-        </div>
 
         {/* Foil shimmer sweep */}
         <div
@@ -63,20 +54,20 @@ export function SeasonHeroCard({
           }}
         />
 
-        {/* Ink vignette for sharp white contrast */}
+        {/* Crisp contrast vignette */}
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'linear-gradient(180deg, rgba(16,6,34,0.3) 0%, rgba(16,6,34,0.55) 56%, rgba(8,2,18,0.92) 100%)',
+              'linear-gradient(180deg, rgba(14,5,30,0.28) 0%, rgba(14,5,30,0.52) 56%, rgba(8,2,18,0.9) 100%)',
           }}
         />
 
-        {/* Top header (Match Attax Hero stamp + PITCH65 mark) */}
+        {/* Top header */}
         <div className="relative z-10 flex items-start justify-between">
           <div>
             <p className="font-display text-[11px] leading-none font-extrabold tracking-[0.22em] text-purple-200 uppercase">
-              {archived ? 'ARCHIV · HERO CARD' : 'DYNAMIC HERO CARD'}
+              {archived ? 'ARCHIV · HERO CARD' : 'HERO CARD'}
             </p>
             <h2 className="font-display mt-0.5 text-[28px] leading-none font-black tracking-wide text-white uppercase">
               SAISON {seasonId}
@@ -87,7 +78,7 @@ export function SeasonHeroCard({
           </span>
         </div>
 
-        {/* Big central scoreline & percentage */}
+        {/* Scoreline & percent */}
         <div className="relative z-10 mt-3 flex items-end justify-between border-b border-white/25 pb-2.5">
           <div className="flex items-baseline gap-2">
             <span className="font-display tabular text-[52px] leading-[0.88] font-black text-white">
@@ -108,7 +99,7 @@ export function SeasonHeroCard({
           </div>
         </div>
 
-        {/* Crisp 3-column league stat row (no bubbly inner boxes!) */}
+        {/* 3-column league counts */}
         <div className="relative z-10 mt-2.5 grid grid-cols-3 divide-x divide-white/20">
           {([1, 2, 3] as LeagueId[]).map((league) => {
             const val = leagueVisited[league] ?? 0;
@@ -120,14 +111,14 @@ export function SeasonHeroCard({
                   <span className="text-[14px] font-bold text-purple-200">/{total}</span>
                 </p>
                 <p className="font-display mt-0.5 text-[10px] font-extrabold tracking-[0.14em] text-purple-200 uppercase">
-                  {league}. LIGA
+                  {league === 3 ? '3. LIGA' : `${league}. BUNDESLIGA`}
                 </p>
               </div>
             );
           })}
         </div>
 
-        {/* Bottom printed stat strip */}
+        {/* Bottom km strip */}
         <div className="relative z-10 mt-3 flex items-center justify-between border-t border-white/20 pt-2 text-[10px] font-bold tracking-[0.14em] text-purple-100 uppercase">
           <span>{distanceLabel}</span>
           <div className="flex items-center gap-3">

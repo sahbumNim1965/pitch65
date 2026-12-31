@@ -1,16 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
-import { Box, Share2, Smartphone, X } from 'lucide-react';
+import { Box, RotateCw, Share2, Smartphone, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import type { CardTier, Stadium } from '../types';
+import type { CardTier, Stadium, VisitRecord } from '../types';
 import { TradingCard } from './TradingCard';
 import { Stadium3DModel } from './Stadium3DModel';
 import { shareElementAsPng } from '../services/shareService';
-import { getCardTierLabel } from '../utils/format';
+import {
+  formatDateDE,
+  formatNumber,
+  formatScore,
+  getCardTierLabel,
+  getCompetitionLabel,
+  getVisitTypeLabel,
+} from '../utils/format';
 
 interface CardDetailModalProps {
   stadium: Stadium | null;
   tier: CardTier;
-  visitCount: number;
+  visits: VisitRecord[];
   firstVisitDate?: string;
   isFavoriteClub: boolean;
   gyroEnabled: boolean;
@@ -21,7 +28,7 @@ interface CardDetailModalProps {
 export function CardDetailModal({
   stadium,
   tier,
-  visitCount,
+  visits,
   firstVisitDate,
   isFavoriteClub,
   gyroEnabled,
@@ -30,6 +37,7 @@ export function CardDetailModal({
 }: CardDetailModalProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const [flipped, setFlipped] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [show3D, setShow3D] = useState(false);
   const [gyroActive, setGyroActive] = useState(false);
@@ -39,11 +47,12 @@ export function CardDetailModal({
 
   useEffect(() => {
     setShow3D(false);
+    setFlipped(false);
     setTilt({ x: 0, y: 0 });
   }, [stadium?.id]);
 
   useEffect(() => {
-    if (!stadium || !gyroActive || isLocked) return;
+    if (!stadium || !gyroActive || isLocked || flipped) return;
     const onOrientation = (e: DeviceOrientationEvent) => {
       const gx = Math.max(-1, Math.min(1, (e.gamma ?? 0) / 28));
       const gy = Math.max(-1, Math.min(1, ((e.beta ?? 45) - 45) / 28));
@@ -51,7 +60,7 @@ export function CardDetailModal({
     };
     window.addEventListener('deviceorientation', onOrientation);
     return () => window.removeEventListener('deviceorientation', onOrientation);
-  }, [stadium, gyroActive, isLocked]);
+  }, [stadium, gyroActive, isLocked, flipped]);
 
   const enableGyro = async () => {
     const dev = DeviceOrientationEvent as unknown as {
@@ -70,7 +79,7 @@ export function CardDetailModal({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (gyroActive) return;
+    if (gyroActive || flipped) return;
     const rect = e.currentTarget.getBoundingClientRect();
     setTilt({
       x: ((e.clientX - rect.left) / rect.width - 0.5) * 2,
@@ -96,6 +105,13 @@ export function CardDetailModal({
     }
   };
 
+  const leagueFull =
+    stadium?.league === 1
+      ? '1. BUNDESLIGA'
+      : stadium?.league === 2
+      ? '2. BUNDESLIGA'
+      : '3. LIGA';
+
   return (
     <AnimatePresence>
       {stadium && (
@@ -115,8 +131,9 @@ export function CardDetailModal({
             onClick={(e) => e.stopPropagation()}
             className="flex w-full max-w-[330px] flex-col items-center gap-3.5"
           >
+            {/* Header */}
             <div className="flex w-full items-center justify-between">
-              <span className="font-display border border-[#333] px-2.5 py-1 text-[11px] font-bold tracking-[0.16em] text-white uppercase">
+              <span className="font-display border border-[#333] px-2.5 py-1 text-[11px] font-bold tracking-[0.14em] text-white uppercase">
                 {getCardTierLabel(tier)}
               </span>
               <button
@@ -131,51 +148,174 @@ export function CardDetailModal({
 
             {show3D && canShow3D ? (
               <div className="w-full border border-[#2c2c2c] bg-[#080808] p-2">
-                <p className="font-display py-1 text-center text-[13px] font-black tracking-[0.18em] text-white uppercase">
+                <p className="font-display py-1 text-center text-[13px] font-black tracking-[0.16em] text-white uppercase">
                   {stadium.name}
                 </p>
                 <Stadium3DModel stadium={stadium} size={290} interactive autoRotate />
               </div>
             ) : (
+              /* Interactive 3D Flippable Trading Card (Tap card to flip!) */
               <div
                 onPointerMove={handlePointerMove}
                 onPointerLeave={() => !gyroActive && setTilt({ x: 0, y: 0 })}
-                style={{ perspective: 900 }}
-                className="w-full touch-none"
+                onClick={() => !isLocked && setFlipped((v) => !v)}
+                style={{ perspective: 1100 }}
+                className="w-full cursor-pointer touch-none"
               >
-                <div
+                <motion.div
                   ref={cardRef}
-                  className="transition-transform duration-150 ease-out"
-                  style={{
-                    transform: `rotateY(${tilt.x * 13}deg) rotateX(${-tilt.y * 13}deg)`,
+                  animate={{
+                    rotateY: flipped ? 180 : tilt.x * 11,
+                    rotateX: flipped ? 0 : -tilt.y * 11,
                   }}
+                  transition={{ type: 'spring', stiffness: 200, damping: 22 }}
+                  style={{ transformStyle: 'preserve-3d', position: 'relative' }}
+                  className="w-full"
                 >
-                  <TradingCard
-                    stadium={stadium}
-                    tier={tier}
-                    visitCount={visitCount}
-                    firstVisitDate={firstVisitDate}
-                    tiltX={tilt.x}
-                    tiltY={tilt.y}
-                  />
-                </div>
+                  {/* FRONT */}
+                  <div style={{ backfaceVisibility: 'hidden' }}>
+                    <TradingCard
+                      stadium={stadium}
+                      tier={tier}
+                      visitCount={visits.length}
+                      firstVisitDate={firstVisitDate}
+                      tiltX={tilt.x}
+                      tiltY={tilt.y}
+                    />
+                  </div>
+
+                  {/* BACK (Printed Match-Attax Backside with Visit Log Table!) */}
+                  <div
+                    className="card-print-edge absolute inset-0 overflow-hidden rounded-[5px] p-[5px]"
+                    style={{
+                      transform: 'rotateY(180deg)',
+                      backfaceVisibility: 'hidden',
+                      backgroundColor: stadium.isFCM ? '#dbeafe' : '#d4d4d4',
+                    }}
+                  >
+                    <div
+                      className="flex h-full w-full flex-col justify-between overflow-hidden rounded-[2px] p-3.5 text-white"
+                      style={{
+                        background: stadium.isFCM
+                          ? 'linear-gradient(165deg, #003570 0%, #00142e 100%)'
+                          : 'linear-gradient(165deg, #161616 0%, #080808 100%)',
+                      }}
+                    >
+                      {/* Back Header */}
+                      <div>
+                        <div className="flex items-center justify-between border-b border-white/25 pb-2">
+                          <span className="font-display text-[11px] font-bold tracking-[0.14em] text-white/75 uppercase">
+                            {leagueFull}
+                          </span>
+                          <span className="font-display text-[13px] font-black italic text-white">
+                            PITCH65
+                          </span>
+                        </div>
+
+                        <p
+                          className="font-display mt-2 text-[22px] leading-none font-black uppercase"
+                          style={{ color: '#ffffff' }}
+                        >
+                          {stadium.club}
+                        </p>
+                        <p className="mt-0.5 text-[11.5px] font-semibold text-white/70">
+                          {stadium.name} · {stadium.city}
+                        </p>
+
+                        <div className="mt-2.5 grid grid-cols-2 gap-1.5 border-y border-white/15 py-2 text-[10.5px]">
+                          <div>
+                            <span className="font-display block text-[9px] font-bold tracking-wider text-white/55 uppercase">
+                              Kapazität
+                            </span>
+                            <span className="font-display tabular text-[14px] font-black text-white">
+                              {formatNumber(stadium.capacity)}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="font-display block text-[9px] font-bold tracking-wider text-white/55 uppercase">
+                              Baujahr
+                            </span>
+                            <span className="font-display tabular text-[14px] font-black text-white">
+                              {stadium.builtYear}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Visit Log Table directly on card back */}
+                      <div className="my-2.5 flex-1 overflow-y-auto">
+                        <p className="font-display mb-1.5 text-[10px] font-bold tracking-[0.16em] text-white/60 uppercase">
+                          BESUCHE ({visits.length})
+                        </p>
+                        <div className="divide-y divide-white/12 border-t border-white/15">
+                          {[...visits]
+                            .sort((a, b) => b.date.localeCompare(a.date))
+                            .map((v) => {
+                              const sc = formatScore(v);
+                              return (
+                                <div
+                                  key={v.id}
+                                  className="flex items-center justify-between gap-2 py-1.5 text-[11px]"
+                                >
+                                  <div className="min-w-0">
+                                    <p className="font-display tabular font-bold tracking-wide text-white">
+                                      {formatDateDE(v.date)} · {getVisitTypeLabel(v.type).toUpperCase()}
+                                    </p>
+                                    <p className="truncate text-[9.5px] text-white/65">
+                                      {v.opponent || getCompetitionLabel(v.competition) || stadium.city}
+                                    </p>
+                                  </div>
+                                  <span className="font-display tabular shrink-0 border border-white/25 bg-black/45 px-1.5 py-0.5 text-[14px] font-black text-white">
+                                    {sc ?? '–'}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                        </div>
+                      </div>
+
+                      {/* Back Footer */}
+                      <div className="flex items-center justify-between border-t border-white/20 pt-2 text-[9px] font-bold tracking-[0.14em] text-white/55 uppercase">
+                        <span>{stadium.isFCM ? 'DIE GRÖẞTEN DER WELT' : stadium.fact.slice(0, 34)}</span>
+                        <span className="font-display">P65-{stadium.league}{String(stadium.builtYear).slice(-2)}</span>
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
               </div>
             )}
 
+            {/* Controls */}
             <div className="flex w-full items-center gap-1.5">
+              {!isLocked && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShow3D(false);
+                    setFlipped((v) => !v);
+                  }}
+                  className={`font-display flex h-11 items-center justify-center gap-1.5 border px-3 text-[12px] font-black tracking-[0.1em] uppercase ${
+                    flipped ? 'border-white bg-white text-black' : 'border-[#333] text-white'
+                  }`}
+                >
+                  <RotateCw className="h-3.5 w-3.5" />
+                  {flipped ? 'Vorne' : 'Hinten'}
+                </button>
+              )}
+
               {!isLocked && (
                 <button
                   type="button"
                   onClick={handleShare}
                   disabled={sharing}
-                  className="font-display flex flex-1 items-center justify-center gap-2 bg-white py-3 text-[15px] font-black tracking-[0.12em] text-black uppercase active:bg-[#d4d4d4] disabled:opacity-60"
+                  className="font-display flex h-11 flex-1 items-center justify-center gap-2 bg-white text-[14px] font-black tracking-[0.1em] text-black uppercase active:bg-[#d4d4d4] disabled:opacity-60"
                 >
                   <Share2 className="h-4 w-4" />
-                  {sharing ? 'Lädt…' : 'Teilen'}
+                  {sharing ? '…' : 'Teilen'}
                 </button>
               )}
 
-              {!isLocked && gyroEnabled && (
+              {!isLocked && gyroEnabled && !flipped && (
                 <button
                   type="button"
                   onClick={enableGyro}
@@ -191,13 +331,16 @@ export function CardDetailModal({
               {canShow3D && (
                 <button
                   type="button"
-                  onClick={() => setShow3D((v) => !v)}
-                  className={`font-display flex h-11 items-center justify-center gap-1.5 border px-3 text-[12px] font-black tracking-[0.1em] uppercase ${
+                  onClick={() => {
+                    setFlipped(false);
+                    setShow3D((v) => !v);
+                  }}
+                  className={`font-display flex h-11 items-center justify-center gap-1 border px-2.5 text-[12px] font-black uppercase ${
                     show3D ? 'border-white bg-white text-black' : 'border-[#333] text-white'
                   }`}
                 >
                   <Box className="h-4 w-4" />
-                  {show3D ? 'Karte' : '3D'}
+                  3D
                 </button>
               )}
             </div>

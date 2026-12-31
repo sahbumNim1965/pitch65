@@ -258,6 +258,23 @@ export function HomeView({
         </div>
       </div>
 
+      {/* Direct always-visible entry to full chronological visits list */}
+      <button
+        type="button"
+        onClick={() => setShowVisitsList(true)}
+        className="rule-b flex w-full items-center justify-between px-4 py-3.5 text-left active:bg-[#111]"
+      >
+        <span className="font-display text-[14px] font-black tracking-[0.12em] text-white uppercase">
+          Alle Besuche
+        </span>
+        <div className="flex items-center gap-2">
+          <span className="font-display tabular text-[14px] font-black text-[#888]">
+            {visits.length}
+          </span>
+          <ChevronRight className="h-4 w-4 text-[#666]" />
+        </div>
+      </button>
+
       {/* Mini Stadium Map Preview */}
       <button
         type="button"
