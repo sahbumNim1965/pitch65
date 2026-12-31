@@ -1,17 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" fill="#000000"/>
-  <!-- Minimalist white isometric stadium matching the map miniature -->
-  <g transform="translate(56, 76) scale(9.09)">
-    <!-- Outer base rim -->
-    <polygon points="4,24 22,14 40,24 22,34" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="miter"/>
-    <!-- Outer walls -->
-    <polygon points="4,24 22,34 22,25 4,15" fill="#d4d4d4"/>
-    <polygon points="22,34 40,24 40,15 22,25" fill="#9a9a9a"/>
-    <!-- White roof ring -->
-    <polygon points="2,15 22,4 42,15 22,26" fill="#ffffff"/>
-    <!-- Dark inner bowl cutout -->
-    <polygon points="10.5,15 22,8.5 33.5,15 22,21.5" fill="#000000"/>
-    <!-- Minimalist pitch center line -->
-    <line x1="17.5" y1="12.5" x2="26.5" y2="17.5" stroke="#ffffff" stroke-width="0.9"/>
+  <!-- Minimalist white isometric stadium: clean roof gap, no center line -->
+  <g transform="translate(56, 72) scale(9.09)">
+    <!-- Lower outer stadium bowl walls (shifted down slightly for a crisp black gap under the roof) -->
+    <polygon points="4,26 22,36 22,27.5 4,17.5" fill="#d4d4d4"/>
+    <polygon points="22,36 40,26 40,17.5 22,27.5" fill="#8f8f8f"/>
+    <!-- Floating white roof ring -->
+    <polygon points="2,14 22,3 42,14 22,25" fill="#ffffff"/>
+    <!-- Dark inner bowl cutout (no center line) -->
+    <polygon points="10.5,14 22,7.5 33.5,14 22,20.5" fill="#000000"/>
   </g>
 </svg>

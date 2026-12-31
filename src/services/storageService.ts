@@ -20,7 +20,7 @@ const STORE_CAR_ROUTES = 'carRoutes';
 export const DEFAULT_SETTINGS: AppSettings = {
   favoriteClubId: null,
   homeCity: null,
-  distanceMode: 'air',
+  distanceMode: 'car',
   photoQuality: 'standard',
   gyroEnabled: true,
   onboardingDone: false,

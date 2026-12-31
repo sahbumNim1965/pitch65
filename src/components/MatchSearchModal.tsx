@@ -149,9 +149,6 @@ export function MatchSearchModal({
                 <h3 className="font-display text-[22px] leading-none font-black tracking-wide text-white uppercase">
                   Spiel suchen
                 </h3>
-                <p className="mt-0.5 text-[10px] font-semibold tracking-[0.12em] text-[#666] uppercase">
-                  OpenLigaDB
-                </p>
               </div>
               <button
                 type="button"

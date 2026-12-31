@@ -37,7 +37,7 @@ export function CardDetailModal({
 }: CardDetailModalProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
-  const [flipped, setFlipped] = useState(false);
+  const [showBack, setShowBack] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [show3D, setShow3D] = useState(false);
   const [gyroActive, setGyroActive] = useState(false);
@@ -47,12 +47,12 @@ export function CardDetailModal({
 
   useEffect(() => {
     setShow3D(false);
-    setFlipped(false);
+    setShowBack(false);
     setTilt({ x: 0, y: 0 });
   }, [stadium?.id]);
 
   useEffect(() => {
-    if (!stadium || !gyroActive || isLocked || flipped) return;
+    if (!stadium || !gyroActive || isLocked || showBack) return;
     const onOrientation = (e: DeviceOrientationEvent) => {
       const gx = Math.max(-1, Math.min(1, (e.gamma ?? 0) / 28));
       const gy = Math.max(-1, Math.min(1, ((e.beta ?? 45) - 45) / 28));
@@ -60,7 +60,7 @@ export function CardDetailModal({
     };
     window.addEventListener('deviceorientation', onOrientation);
     return () => window.removeEventListener('deviceorientation', onOrientation);
-  }, [stadium, gyroActive, isLocked, flipped]);
+  }, [stadium, gyroActive, isLocked, showBack]);
 
   const enableGyro = async () => {
     const dev = DeviceOrientationEvent as unknown as {
@@ -79,7 +79,7 @@ export function CardDetailModal({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (gyroActive || flipped) return;
+    if (gyroActive || showBack) return;
     const rect = e.currentTarget.getBoundingClientRect();
     setTilt({
       x: ((e.clientX - rect.left) / rect.width - 0.5) * 2,
@@ -154,134 +154,139 @@ export function CardDetailModal({
                 <Stadium3DModel stadium={stadium} size={290} interactive autoRotate />
               </div>
             ) : (
-              /* Interactive 3D Flippable Trading Card (Tap card to flip!) */
+              /*
+               * 100 % iOS-Safari-safe 2-stage 3D flip!
+               * Only ONE face is ever mounted at a time -> ZERO bleed-through/overlap bug!
+               */
               <div
                 onPointerMove={handlePointerMove}
                 onPointerLeave={() => !gyroActive && setTilt({ x: 0, y: 0 })}
-                onClick={() => !isLocked && setFlipped((v) => !v)}
+                onClick={() => !isLocked && setShowBack((v) => !v)}
                 style={{ perspective: 1100 }}
                 className="w-full cursor-pointer touch-none"
               >
-                <motion.div
-                  ref={cardRef}
-                  animate={{
-                    rotateY: flipped ? 180 : tilt.x * 11,
-                    rotateX: flipped ? 0 : -tilt.y * 11,
-                  }}
-                  transition={{ type: 'spring', stiffness: 200, damping: 22 }}
-                  style={{ transformStyle: 'preserve-3d', position: 'relative' }}
-                  className="w-full"
-                >
-                  {/* FRONT */}
-                  <div style={{ backfaceVisibility: 'hidden' }}>
-                    <TradingCard
-                      stadium={stadium}
-                      tier={tier}
-                      visitCount={visits.length}
-                      firstVisitDate={firstVisitDate}
-                      tiltX={tilt.x}
-                      tiltY={tilt.y}
-                    />
-                  </div>
-
-                  {/* BACK (Printed Match-Attax Backside with Visit Log Table!) */}
-                  <div
-                    className="card-print-edge absolute inset-0 overflow-hidden rounded-[5px] p-[5px]"
-                    style={{
-                      transform: 'rotateY(180deg)',
-                      backfaceVisibility: 'hidden',
-                      backgroundColor: stadium.isFCM ? '#dbeafe' : '#d4d4d4',
-                    }}
-                  >
-                    <div
-                      className="flex h-full w-full flex-col justify-between overflow-hidden rounded-[2px] p-3.5 text-white"
+                <AnimatePresence mode="wait" initial={false}>
+                  {!showBack ? (
+                    <motion.div
+                      key="front"
+                      ref={cardRef}
+                      initial={{ rotateY: -90, opacity: 0.7 }}
+                      animate={{ rotateY: tilt.x * 11, rotateX: -tilt.y * 11, opacity: 1 }}
+                      exit={{ rotateY: 90, opacity: 0.7 }}
+                      transition={{ duration: 0.2, ease: 'easeInOut' }}
+                      className="w-full"
+                    >
+                      <TradingCard
+                        stadium={stadium}
+                        tier={tier}
+                        visitCount={visits.length}
+                        firstVisitDate={firstVisitDate}
+                        tiltX={tilt.x}
+                        tiltY={tilt.y}
+                      />
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="back"
+                      ref={cardRef}
+                      initial={{ rotateY: 90, opacity: 0.7 }}
+                      animate={{ rotateY: 0, rotateX: 0, opacity: 1 }}
+                      exit={{ rotateY: -90, opacity: 0.7 }}
+                      transition={{ duration: 0.2, ease: 'easeInOut' }}
+                      className="card-print-edge w-full overflow-hidden rounded-[5px] p-[5px]"
                       style={{
-                        background: stadium.isFCM
-                          ? 'linear-gradient(165deg, #003570 0%, #00142e 100%)'
-                          : 'linear-gradient(165deg, #161616 0%, #080808 100%)',
+                        backgroundColor: stadium.isFCM ? '#dbeafe' : '#d4d4d4',
+                        aspectRatio: '3 / 4.25',
                       }}
                     >
-                      {/* Back Header */}
-                      <div>
-                        <div className="flex items-center justify-between border-b border-white/25 pb-2">
-                          <span className="font-display text-[11px] font-bold tracking-[0.14em] text-white/75 uppercase">
-                            {leagueFull}
-                          </span>
-                          <span className="font-display text-[13px] font-black italic text-white">
-                            PITCH65
-                          </span>
-                        </div>
-
-                        <p
-                          className="font-display mt-2 text-[22px] leading-none font-black uppercase"
-                          style={{ color: '#ffffff' }}
-                        >
-                          {stadium.club}
-                        </p>
-                        <p className="mt-0.5 text-[11.5px] font-semibold text-white/70">
-                          {stadium.name} · {stadium.city}
-                        </p>
-
-                        <div className="mt-2.5 grid grid-cols-2 gap-1.5 border-y border-white/15 py-2 text-[10.5px]">
-                          <div>
-                            <span className="font-display block text-[9px] font-bold tracking-wider text-white/55 uppercase">
-                              Kapazität
+                      <div
+                        className="flex h-full w-full flex-col justify-between overflow-hidden rounded-[2px] p-4 text-white"
+                        style={{
+                          background: stadium.isFCM
+                            ? 'linear-gradient(165deg, #003570 0%, #00142e 100%)'
+                            : 'linear-gradient(165deg, #161616 0%, #080808 100%)',
+                        }}
+                      >
+                        <div>
+                          <div className="flex items-center justify-between border-b border-white/25 pb-2">
+                            <span className="font-display text-[11px] font-bold tracking-[0.14em] text-white/75 uppercase">
+                              {leagueFull}
                             </span>
-                            <span className="font-display tabular text-[14px] font-black text-white">
-                              {formatNumber(stadium.capacity)}
+                            <span className="font-display text-[13px] font-black text-white italic">
+                              PITCH65
                             </span>
                           </div>
-                          <div>
-                            <span className="font-display block text-[9px] font-bold tracking-wider text-white/55 uppercase">
-                              Baujahr
-                            </span>
-                            <span className="font-display tabular text-[14px] font-black text-white">
-                              {stadium.builtYear}
-                            </span>
+
+                          <p className="font-display mt-2.5 text-[23px] leading-none font-black text-white uppercase">
+                            {stadium.club}
+                          </p>
+                          <p className="mt-0.5 text-[11.5px] font-semibold text-white/70">
+                            {stadium.name} · {stadium.city}
+                          </p>
+
+                          <div className="mt-3 grid grid-cols-2 gap-1.5 border-y border-white/15 py-2 text-[10.5px]">
+                            <div>
+                              <span className="font-display block text-[9px] font-bold tracking-wider text-white/55 uppercase">
+                                Kapazität
+                              </span>
+                              <span className="font-display tabular text-[15px] font-black text-white">
+                                {formatNumber(stadium.capacity)}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="font-display block text-[9px] font-bold tracking-wider text-white/55 uppercase">
+                                Baujahr
+                              </span>
+                              <span className="font-display tabular text-[15px] font-black text-white">
+                                {stadium.builtYear}
+                              </span>
+                            </div>
                           </div>
                         </div>
-                      </div>
 
-                      {/* Visit Log Table directly on card back */}
-                      <div className="my-2.5 flex-1 overflow-y-auto">
-                        <p className="font-display mb-1.5 text-[10px] font-bold tracking-[0.16em] text-white/60 uppercase">
-                          BESUCHE ({visits.length})
-                        </p>
-                        <div className="divide-y divide-white/12 border-t border-white/15">
-                          {[...visits]
-                            .sort((a, b) => b.date.localeCompare(a.date))
-                            .map((v) => {
-                              const sc = formatScore(v);
-                              return (
-                                <div
-                                  key={v.id}
-                                  className="flex items-center justify-between gap-2 py-1.5 text-[11px]"
-                                >
-                                  <div className="min-w-0">
-                                    <p className="font-display tabular font-bold tracking-wide text-white">
-                                      {formatDateDE(v.date)} · {getVisitTypeLabel(v.type).toUpperCase()}
-                                    </p>
-                                    <p className="truncate text-[9.5px] text-white/65">
-                                      {v.opponent || getCompetitionLabel(v.competition) || stadium.city}
-                                    </p>
+                        <div className="my-2.5 flex-1 overflow-y-auto">
+                          <p className="font-display mb-1.5 text-[10px] font-bold tracking-[0.16em] text-white/60 uppercase">
+                            BESUCHE ({visits.length})
+                          </p>
+                          <div className="divide-y divide-white/12 border-t border-white/15">
+                            {[...visits]
+                              .sort((a, b) => b.date.localeCompare(a.date))
+                              .map((v) => {
+                                const sc = formatScore(v);
+                                return (
+                                  <div
+                                    key={v.id}
+                                    className="flex items-center justify-between gap-2 py-1.5 text-[11px]"
+                                  >
+                                    <div className="min-w-0">
+                                      <p className="font-display tabular font-bold tracking-wide text-white">
+                                        {formatDateDE(v.date)} · {getVisitTypeLabel(v.type).toUpperCase()}
+                                      </p>
+                                      <p className="truncate text-[9.5px] text-white/65">
+                                        {v.opponent || getCompetitionLabel(v.competition) || stadium.city}
+                                      </p>
+                                    </div>
+                                    <span className="font-display tabular shrink-0 border border-white/25 bg-black/45 px-1.5 py-0.5 text-[14px] font-black text-white">
+                                      {sc ?? '–'}
+                                    </span>
                                   </div>
-                                  <span className="font-display tabular shrink-0 border border-white/25 bg-black/45 px-1.5 py-0.5 text-[14px] font-black text-white">
-                                    {sc ?? '–'}
-                                  </span>
-                                </div>
-                              );
-                            })}
+                                );
+                              })}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between border-t border-white/20 pt-2 text-[9px] font-bold tracking-[0.12em] text-white/55 uppercase">
+                          <span className="truncate pr-2">
+                            {stadium.isFCM ? 'DIE GRÖẞTEN DER WELT' : stadium.fact}
+                          </span>
+                          <span className="font-display shrink-0">
+                            P65-{stadium.league}{String(stadium.builtYear).slice(-2)}
+                          </span>
                         </div>
                       </div>
-
-                      {/* Back Footer */}
-                      <div className="flex items-center justify-between border-t border-white/20 pt-2 text-[9px] font-bold tracking-[0.14em] text-white/55 uppercase">
-                        <span>{stadium.isFCM ? 'DIE GRÖẞTEN DER WELT' : stadium.fact.slice(0, 34)}</span>
-                        <span className="font-display">P65-{stadium.league}{String(stadium.builtYear).slice(-2)}</span>
-                      </div>
-                    </div>
-                  </div>
-                </motion.div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             )}
 
@@ -292,14 +297,14 @@ export function CardDetailModal({
                   type="button"
                   onClick={() => {
                     setShow3D(false);
-                    setFlipped((v) => !v);
+                    setShowBack((v) => !v);
                   }}
                   className={`font-display flex h-11 items-center justify-center gap-1.5 border px-3 text-[12px] font-black tracking-[0.1em] uppercase ${
-                    flipped ? 'border-white bg-white text-black' : 'border-[#333] text-white'
+                    showBack ? 'border-white bg-white text-black' : 'border-[#333] text-white'
                   }`}
                 >
                   <RotateCw className="h-3.5 w-3.5" />
-                  {flipped ? 'Vorne' : 'Hinten'}
+                  {showBack ? 'Vorne' : 'Hinten'}
                 </button>
               )}
 
@@ -315,7 +320,7 @@ export function CardDetailModal({
                 </button>
               )}
 
-              {!isLocked && gyroEnabled && !flipped && (
+              {!isLocked && gyroEnabled && !showBack && (
                 <button
                   type="button"
                   onClick={enableGyro}
@@ -332,7 +337,7 @@ export function CardDetailModal({
                 <button
                   type="button"
                   onClick={() => {
-                    setFlipped(false);
+                    setShowBack(false);
                     setShow3D((v) => !v);
                   }}
                   className={`font-display flex h-11 items-center justify-center gap-1 border px-2.5 text-[12px] font-black uppercase ${

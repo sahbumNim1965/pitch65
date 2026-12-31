@@ -4,7 +4,8 @@ interface PitchLogoProps {
 }
 
 /**
- * Minimalist pure white isometric stadium emblem on black (matching the map markers).
+ * Minimalist pure white isometric stadium emblem on black:
+ * clean floating roof gap, zero center line.
  */
 export function PitchLogo({ size = 28, className = '' }: PitchLogoProps) {
   return (
@@ -16,11 +17,10 @@ export function PitchLogo({ size = 28, className = '' }: PitchLogoProps) {
       className={className}
       aria-label="Pitch65"
     >
-      <polygon points="4,25 22,35 22,26 4,16" fill="#d4d4d4" />
-      <polygon points="22,35 40,25 40,16 22,26" fill="#8f8f8f" />
-      <polygon points="2,16 22,5 42,16 22,27" fill="#ffffff" />
-      <polygon points="10.5,16 22,9.5 33.5,16 22,22.5" fill="#000000" />
-      <line x1="17.5" y1="13.5" x2="26.5" y2="18.5" stroke="#ffffff" strokeWidth="1" />
+      <polygon points="4,27 22,37 22,28.5 4,18.5" fill="#d4d4d4" />
+      <polygon points="22,37 40,27 40,18.5 22,28.5" fill="#8f8f8f" />
+      <polygon points="2,15 22,4 42,15 22,26" fill="#ffffff" />
+      <polygon points="10.5,15 22,8.5 33.5,15 22,21.5" fill="#000000" />
     </svg>
   );
 }
